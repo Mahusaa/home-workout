@@ -47,5 +47,5 @@ The program lives in `src/data/program.ts`, and the session and level logic in `
 - Put `DATABASE_URL` in `.env.local` (see `.env.example`; never commit it).
 - All tables are prefixed `workout_` because the database is **shared** with other apps.
 - ⚠️ Never run `drizzle-kit push`: it tries to drop other apps' enums and sequences. Instead run `bun run db:generate`, review the SQL in `drizzle/`, then `bun run db:apply drizzle/<file>.sql` (the apply script refuses anything outside `workout_`).
-- Create an account from the terminal (the password prompt is hidden): `bun run user:create you@example.com "Name"`. Or sign up at `/login`.
+- Create an account from the terminal (the password prompt is hidden): `bun run user:create <username> "Name"`. There is no public sign-up: this is the only way to add an account.
 - Progress is kept locally (it works offline) and syncs to `workout_history` / `workout_settings` when you are signed in.

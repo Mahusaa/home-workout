@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { createSession, normEmail, verifyPassword } from "@/lib/auth";
 
-const WRONG = { error: "Email or password is incorrect." };
+const WRONG = { error: "Username or password is incorrect." };
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));

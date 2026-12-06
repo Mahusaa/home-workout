@@ -1,6 +1,6 @@
 // Create (or reset the password of) an account from your own terminal.
 // The password is typed by you, hidden, and only its scrypt hash is stored.
-// Usage:  bun run user:create you@example.com "Your Name"
+// Usage:  bun run user:create <username> "Your Name"
 import { randomBytes, scrypt as _scrypt } from "node:crypto";
 import { promisify } from "node:util";
 import { neon } from "@neondatabase/serverless";
@@ -8,8 +8,8 @@ import { neon } from "@neondatabase/serverless";
 const scrypt = promisify(_scrypt);
 const [email0, name = ""] = process.argv.slice(2);
 const email = (email0 || "").trim().toLowerCase();
-if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-  console.error('usage: bun run user:create you@example.com "Your Name"');
+if (!/^[a-z0-9._@+-]{3,200}$/.test(email)) {
+  console.error('usage: bun run user:create <username> "Your Name"');
   process.exit(1);
 }
 
