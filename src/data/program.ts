@@ -17,6 +17,8 @@ export type Workout = {
   equipment: Equipment;
   style: "strength" | "hiit";
   tint: string; // accent for the card
+  /** superset grouping of `main`, as consecutive block sizes (e.g. [2,2,2,1]); omitted = straight sets */
+  blocks?: number[];
   warmup: Move[];
   main: Move[];
   cooldown: Move[];
@@ -42,11 +44,15 @@ export const WORKOUTS: Workout[] = [
     style: "strength",
     tint: "#0A84FF",
     warmup: [t("arm-circles"), t("shoulder-circles"), t("dynamic-chest-stretch"), t("inchworm")],
+    blocks: [2, 2, 2, 1],
     main: [
+      // A: push + pull
       { ex: "dumbbell-floor-press", reps: 10, swap: { ex: "pushups", reps: 10 } },
       { ex: "one-arm-dumbbell-row", reps: 10, side: true, swap: { ex: "inverted-row", reps: 10 } },
+      // B: shoulders + back
       { ex: "dumbbell-shoulder-press", reps: 10, swap: { ex: "decline-push-up", reps: 8 } },
       { ex: "bent-over-two-dumbbell-row", reps: 12, swap: { ex: "superman", reps: 12 } },
+      // C: delts + arms
       { ex: "side-lateral-raise", reps: 12, swap: { ex: "push-up-wide", reps: 10 } },
       { ex: "hammer-curls", reps: 12, swap: { ex: "push-ups-close-triceps-position", reps: 8 } },
       { ex: "plank", secs: 40 },
@@ -62,12 +68,16 @@ export const WORKOUTS: Workout[] = [
     style: "strength",
     tint: "#30B0C7",
     warmup: [t("star-jump"), t("worlds-greatest-stretch"), t("standing-toe-touches")],
+    blocks: [2, 2, 2, 1],
     main: [
+      // A: quads + glutes
       { ex: "bodyweight-squat", reps: 15 },
-      { ex: "bodyweight-walking-lunge", reps: 10, side: true },
       { ex: "butt-lift-bridge", reps: 15 },
-      { ex: "step-up-with-knee-raise", reps: 10, side: true },
+      // B
+      { ex: "bodyweight-walking-lunge", reps: 10, side: true },
       { ex: "glute-kickback", reps: 12, side: true },
+      // C
+      { ex: "step-up-with-knee-raise", reps: 10, side: true },
       { ex: "single-leg-glute-bridge", reps: 10, side: true },
       { ex: "side-bridge", secs: 25, side: true },
     ],
@@ -82,15 +92,20 @@ export const WORKOUTS: Workout[] = [
     style: "strength",
     tint: "#5E5CE6",
     warmup: [t("arm-circles"), t("dynamic-chest-stretch"), t("inchworm")],
+    blocks: [2, 2, 2, 2],
     main: [
+      // A: chest + biceps
       { ex: "pushups", reps: 12 },
+      { ex: "dumbbell-bicep-curl", reps: 12, swap: { ex: "inverted-row", reps: 10 } },
+      // B
       { ex: "dumbbell-floor-press", reps: 10, swap: { ex: "pushups-close-and-wide-hand-positions", reps: 10 } },
+      { ex: "concentration-curls", reps: 10, side: true, swap: { ex: "superman", reps: 12 } },
+      // C: shoulders + triceps
       { ex: "arnold-dumbbell-press", reps: 10, swap: { ex: "decline-push-up", reps: 8 } },
+      { ex: "bench-dips", reps: 12 },
+      // D
       { ex: "front-two-dumbbell-raise", reps: 12, swap: { ex: "incline-push-up", reps: 12 } },
       { ex: "standing-dumbbell-triceps-extension", reps: 12, swap: { ex: "body-tricep-press", reps: 10 } },
-      { ex: "bench-dips", reps: 12 },
-      { ex: "dumbbell-bicep-curl", reps: 12, swap: { ex: "inverted-row", reps: 10 } },
-      { ex: "concentration-curls", reps: 10, side: true, swap: { ex: "push-ups-close-triceps-position", reps: 8 } },
     ],
     cooldown: [t("triceps-stretch"), t("dynamic-chest-stretch"), t("childs-pose")],
   },
@@ -103,14 +118,18 @@ export const WORKOUTS: Workout[] = [
     style: "strength",
     tint: "#FF9F0A",
     warmup: [t("worlds-greatest-stretch"), t("standing-toe-touches"), t("cat-stretch")],
+    blocks: [2, 2, 2, 1],
     main: [
+      // A: legs + upper back
       { ex: "dumbbell-squat", reps: 12, swap: { ex: "bodyweight-squat", reps: 18 } },
-      { ex: "stiff-legged-dumbbell-deadlift", reps: 12, swap: { ex: "single-leg-glute-bridge", reps: 12, side: true } },
-      { ex: "split-squat-with-dumbbells", reps: 10, side: true, swap: { ex: "bodyweight-walking-lunge", reps: 12, side: true } },
       { ex: "reverse-flyes", reps: 12, swap: { ex: "superman", reps: 15 } },
+      // B: hinge + lats
+      { ex: "stiff-legged-dumbbell-deadlift", reps: 12, swap: { ex: "single-leg-glute-bridge", reps: 12, side: true } },
       { ex: "bent-arm-dumbbell-pullover", reps: 12, swap: { ex: "inverted-row", reps: 10 } },
-      { ex: "dumbbell-step-ups", reps: 10, side: true, swap: { ex: "step-up-with-knee-raise", reps: 12, side: true } },
+      // C
+      { ex: "split-squat-with-dumbbells", reps: 10, side: true, swap: { ex: "bodyweight-walking-lunge", reps: 12, side: true } },
       { ex: "standing-dumbbell-calf-raise", reps: 15, swap: { ex: "star-jump", secs: 30 } },
+      { ex: "dumbbell-step-ups", reps: 10, side: true, swap: { ex: "step-up-with-knee-raise", reps: 12, side: true } },
     ],
     cooldown: [t("hamstring-stretch"), t("quad-stretch"), t("standing-hip-flexors")],
   },

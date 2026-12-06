@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { LEVELS, WEEK, getWorkout, type Level } from "@/data/program";
-import { buildSteps, estimate, kcal, repLabel, resolveWorkout, roundsFor, setsLabel, type Item } from "@/lib/session";
+import { buildSteps, estimate, kcal, mainBlocks, repLabel, resolveWorkout, roundsFor, setsLabel, type Item } from "@/lib/session";
 import Figure from "@/components/Figure";
 import { updateSettings, useStore } from "@/lib/store";
 import { EquipBadge, Segmented, Toggle } from "@/components/ui";
 import { IconBack, IconClock, IconFlame, IconPlay, IconSwap } from "@/components/icons";
 
-function Row({ item, n, sets }: { item: Item; n: number; sets?: number }) {
+function Row({ item, n, sets, tag }: { item: Item; n: number | string; sets?: number; tag?: boolean }) {
   return (
     <Link href={`/library/${item.ex.id}`} className="tap flex items-center gap-3 py-2.5">
       <div className="relative h-[60px] w-[90px] shrink-0 overflow-hidden rounded-[14px] bg-white">
         <Figure id={item.ex.id} className="h-full w-full" />
-        <span className="absolute top-1 left-1 grid h-5 min-w-5 place-items-center rounded-full bg-black/55 px-1 text-[11px] font-bold text-white">
+        <span className={`absolute top-1 left-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-white ${tag ? "bg-accent" : "bg-black/55"}`}>
           {n}
         </span>
       </div>
@@ -29,6 +29,16 @@ function Row({ item, n, sets }: { item: Item; n: number; sets?: number }) {
         </p>
       </div>
     </Link>
+  );
+}
+
+function Section({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-5 px-5">
+      <p className="section-label mb-1.5 px-1">{label}</p>
+      {hint && <p className="text-muted mb-2 px-1 text-[13px]">{hint}</p>}
+      <div className="glass divide-y divide-[var(--color-line)] px-3">{children}</div>
+    </section>
   );
 }
 
@@ -74,7 +84,7 @@ export default function WorkoutDetail({ id }: { id: string }) {
           <span className="pill">
             <IconFlame size={13} /> ~{kcal(minutes, w.style, settings.bodyKg)} kcal
           </span>
-          <span className="pill">{w.style === "hiit" ? `${rounds} rounds` : `${rounds} sets`}</span>
+          <span className="pill">{w.style === "hiit" ? `${rounds} rounds` : w.blocks ? `Supersets · ${rounds} rounds` : `${rounds} sets`}</span>
         </div>
       </section>
 
@@ -103,27 +113,53 @@ export default function WorkoutDetail({ id }: { id: string }) {
       </section>
 
       {/* list */}
-      {(
-        [
-          ["Warm-up", r.warmup, undefined],
-          [w.style === "hiit" ? `Circuit · ${rounds} rounds` : "Workout", r.main, w.style === "hiit" ? undefined : rounds],
-          ["Cool-down", r.cooldown, undefined],
-        ] as const
-      ).map(([label, items, sets], gi) => (
-        <section key={label} className="mt-5 px-5">
-          <p className="section-label mb-1.5 px-1">{label}</p>
-          <div className="glass divide-y divide-[var(--color-line)] px-3">
-            {items.map((it, i) => (
-              <Row
-                key={it.ex.id + i}
-                item={it}
-                n={i + 1 + (gi > 0 ? r.warmup.length : 0) + (gi > 1 ? r.main.length : 0)}
-                sets={sets}
-              />
+      <Section label="Warm-up">
+        {r.warmup.map((it, i) => (
+          <Row key={it.ex.id + i} item={it} n={i + 1} />
+        ))}
+      </Section>
+
+      {w.style === "hiit" ? (
+        <Section label={`Circuit · ${rounds} rounds`} hint="All moves back to back, short rest, repeat">
+          {r.main.map((it, i) => (
+            <Row key={it.ex.id + i} item={it} n={r.warmup.length + i + 1} />
+          ))}
+        </Section>
+      ) : (
+        <section className="mt-5 px-5">
+          <p className="section-label mb-1.5 px-1">Workout</p>
+          {w.blocks && (
+            <p className="text-muted mb-2 px-1 text-[13px]">Do the pair back to back, rest, repeat {rounds}×. Then the next pair.</p>
+          )}
+          <div className="flex flex-col gap-3">
+            {mainBlocks(w, settings.level, settings.hasDumbbells).map((b, bi) => (
+              <div key={bi} className="glass px-3 pt-2">
+                {b.label && (
+                  <div className="flex items-center justify-between px-1 pt-1">
+                    <p className="text-accent text-[13px] font-bold tracking-wide uppercase">{b.label}</p>
+                    <p className="text-muted text-[12px] font-semibold">{rounds} rounds</p>
+                  </div>
+                )}
+                <div className="divide-y divide-[var(--color-line)]">
+                  {b.items.map((it, j) =>
+                    b.label ? (
+                      <Row key={it.ex.id + j} item={it} n={`${b.label.slice(-1)}${j + 1}`} tag />
+                    ) : (
+                      <Row key={it.ex.id + j} item={it} n={b.label ?? "•"} sets={rounds} />
+                    ),
+                  )}
+                </div>
+              </div>
             ))}
           </div>
         </section>
-      ))}
+      )}
+
+      <Section label="Cool-down">
+        {r.cooldown.map((it, i) => (
+          <Row key={it.ex.id + i} item={it} n={i + 1} />
+        ))}
+      </Section>
 
       {/* sticky start */}
       <div

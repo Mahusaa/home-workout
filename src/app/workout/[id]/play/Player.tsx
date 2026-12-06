@@ -104,7 +104,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
         }
         if (vib) buzz(120);
       } else {
-        if (sound) say(`Rest. Next up, ${st.next.ex.name}`);
+        if (sound) say(st.switch ? `Switch. ${st.next.ex.name}` : `Rest. Next up, ${st.next.ex.name}`);
         if (vib) buzz([60, 40, 60]);
       }
     },
@@ -198,13 +198,17 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
     idx < 0
       ? "Get ready"
       : cur!.kind === "rest"
-        ? "Rest"
+        ? cur!.switch
+          ? "Switch"
+          : "Rest"
         : cur!.phase === "warmup"
           ? "Warm-up"
           : cur!.phase === "cooldown"
             ? "Cool-down"
             : w.style === "hiit"
               ? `Round ${cur!.set} of ${cur!.sets}`
+              : cur!.tag
+                ? `Superset ${cur!.tag} · Round ${cur!.set} of ${cur!.sets}`
               : `Set ${cur!.set} of ${cur!.sets}`;
 
   return (
@@ -229,6 +233,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
           left={left ?? 0}
           total={total}
           next={shown}
+          label={cur?.kind === "rest" && cur.switch ? "Switch to" : "Rest"}
           onAdd={() => setLeft((l) => (l ?? 0) + 20)}
           onSkip={next}
           upcoming={workDone + 1}
@@ -342,6 +347,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
 }
 
 function RestView({
+  label,
   left,
   total,
   next,
@@ -350,6 +356,7 @@ function RestView({
   upcoming,
   of,
 }: {
+  label: string;
   left: number;
   total: number;
   next: Item;
@@ -361,7 +368,7 @@ function RestView({
   return (
     <div className="flex flex-1 flex-col px-5">
       <div className="flex flex-1 flex-col items-center justify-center text-center">
-        <p className="section-label">Rest</p>
+        <p className="section-label">{label}</p>
         <p className="mt-2 text-[88px] leading-none font-bold tracking-tight tabular-nums">{fmt(left)}</p>
         <div className="mt-6 flex gap-3">
           <button className="btn btn-ghost min-w-[110px]" onClick={onAdd}>

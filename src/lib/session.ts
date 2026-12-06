@@ -19,8 +19,35 @@ export type Item = {
 };
 
 export type Step =
-  | { kind: "work"; phase: Phase; item: Item; set: number; sets: number }
-  | { kind: "rest"; secs: number; next: Item };
+  | { kind: "work"; phase: Phase; item: Item; set: number; sets: number; block?: number; tag?: string }
+  | { kind: "rest"; secs: number; next: Item; switch?: boolean };
+
+/** short pause to move to the 2nd exercise of a superset */
+export const SWITCH_SECS = 10;
+const LETTERS = "ABCDEFGH";
+
+/** `main` split into superset blocks (index lists). No `blocks` = one move per block. */
+export function blocksOf(w: Workout): number[][] {
+  const sizes = w.style === "strength" && w.blocks ? w.blocks : w.main.map(() => 1);
+  const out: number[][] = [];
+  let i = 0;
+  for (const n of sizes) {
+    out.push(Array.from({ length: n }, (_, k) => i + k).filter((x) => x < w.main.length));
+    i += n;
+  }
+  while (i < w.main.length) out.push([i++]); // safety: leftovers become singles
+  return out.filter((b) => b.length);
+}
+
+/** for the detail screen: [{ label: "Superset A" | null, items }] */
+export function mainBlocks(w: Workout, level: Level, hasDumbbells: boolean) {
+  const r = resolveWorkout(w, level, hasDumbbells);
+  let letter = 0;
+  return blocksOf(w).map((b) => ({
+    label: b.length > 1 ? `Superset ${LETTERS[letter++]}` : null,
+    items: b.map((i) => r.main[i]),
+  }));
+}
 
 /** "dirty time" assumptions: real minutes, not just time under tension */
 export const TIMING = {
@@ -69,8 +96,13 @@ export function buildSteps(w: Workout, level: Level, hasDumbbells: boolean, rest
     for (let s = 1; s <= rounds; s++)
       r.main.forEach((item) => work.push({ kind: "work", phase: "main", item, set: s, sets: rounds }));
   } else {
-    r.main.forEach((item) => {
-      for (let s = 1; s <= rounds; s++) work.push({ kind: "work", phase: "main", item, set: s, sets: rounds });
+    let letter = 0;
+    blocksOf(w).forEach((b, bi) => {
+      const L = b.length > 1 ? LETTERS[letter++] : "";
+      for (let s = 1; s <= rounds; s++)
+        b.forEach((mi, j) =>
+          work.push({ kind: "work", phase: "main", item: r.main[mi], set: s, sets: rounds, block: bi, tag: L ? `${L}${j + 1}` : undefined }),
+        );
     });
   }
   r.cooldown.forEach((item) => work.push({ kind: "work", phase: "cooldown", item, set: 1, sets: 1 }));
@@ -80,6 +112,10 @@ export function buildSteps(w: Workout, level: Level, hasDumbbells: boolean, rest
     steps.push(st);
     const nxt = work[i + 1];
     if (!nxt) return;
+    if (st.phase === "main" && nxt.phase === "main" && st.block !== undefined && st.block === nxt.block && st.set === nxt.set) {
+      steps.push({ kind: "rest", secs: SWITCH_SECS, next: nxt.item, switch: true }); // superset: straight to the partner move
+      return;
+    }
     if (st.phase === "main" || (st.phase === "warmup" && nxt.phase === "main")) {
       const secs = st.phase === "main" && nxt.phase === "cooldown" ? 20 : rest;
       steps.push({ kind: "rest", secs, next: nxt.item });
@@ -103,7 +139,7 @@ export function workSecs(i: Pick<Item, "reps" | "secs" | "side" | "ex">) {
   const one = i.secs ?? (i.reps ?? 10) * tempo(i.ex.id, i.ex.kind);
   return i.side ? one * 2 + TIMING.switchSides : one;
 }
-const approx = (s: number) => (s < 60 ? `~${Math.max(5, Math.round(s / 5) * 5)}s` : `~${Math.round(s / 6) / 10} min`);
+const approx = (s: number) => (s < 120 ? `~${Math.max(5, Math.round(s / 5) * 5)}s` : `~${Math.round(s / 6) / 10} min`);
 
 export function itemSeconds(item: Item) {
   const one = item.secs ?? (item.reps ?? 10) * tempo(item.ex.id, item.ex.kind);
@@ -117,13 +153,17 @@ export function itemSeconds(item: Item) {
 export function estimate(steps: Step[]) {
   let secs = TIMING.ready;
   let prevEx = "";
+  let afterSwitch = false;
   for (const s of steps) {
     if (s.kind === "rest") {
       secs += s.secs;
+      afterSwitch = !!s.switch;
       continue;
     }
     secs += itemSeconds(s.item);
-    secs += s.item.ex.id === prevEx ? TIMING.sameExercise : TIMING.newExercise;
+    // the switch pause already is the transition time
+    if (!afterSwitch) secs += s.item.ex.id === prevEx ? TIMING.sameExercise : TIMING.newExercise;
+    afterSwitch = false;
     prevEx = s.item.ex.id;
   }
   return { minutes: Math.max(1, Math.round(secs / 60)), seconds: secs };
