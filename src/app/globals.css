@@ -1,26 +1,187 @@
 @import "tailwindcss";
 
+@theme {
+  --color-ink: #1c1c1e;
+  --color-ink-2: #3a3a3c;
+  --color-muted: #8e8e93;
+  --color-line: rgba(60, 60, 67, 0.12);
+  --color-accent: #0a84ff;
+  --color-good: #30d158;
+  --color-bg: #f2f2f7;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --radius-glass: 22px;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* soft pastel backdrop so the glass has something to blur */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f7f8fc 0%, #eef1f8 100%);
+}
+.backdrop i {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: 0.55;
+}
+.backdrop i:nth-child(1) {
+  width: 340px;
+  height: 340px;
+  background: #a7c7ff;
+  top: -90px;
+  left: -80px;
+}
+.backdrop i:nth-child(2) {
+  width: 300px;
+  height: 300px;
+  background: #ffc9d9;
+  top: 30%;
+  right: -120px;
+}
+.backdrop i:nth-child(3) {
+  width: 320px;
+  height: 320px;
+  background: #c4f1e0;
+  bottom: -100px;
+  left: -60px;
+}
+
+@layer components {
+  .glass {
+    background: rgba(255, 255, 255, 0.58);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 8px 30px rgba(31, 38, 68, 0.07);
+    border-radius: var(--radius-glass);
+  }
+  .glass-strong {
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 10px 40px rgba(31, 38, 68, 0.1);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 52px;
+    padding: 0 1.4rem;
+    border-radius: 9999px;
+    font-weight: 600;
+    font-size: 17px;
+    transition:
+      transform 0.15s ease,
+      opacity 0.15s ease;
+    user-select: none;
+  }
+  .btn:active {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
+  .btn-primary {
+    background: var(--color-accent);
+    color: white;
+    box-shadow: 0 8px 24px rgba(10, 132, 255, 0.35);
+  }
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--color-ink);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(118, 118, 128, 0.12);
+    color: var(--color-ink-2);
+  }
+  .large-title {
+    font-size: 34px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .section-label {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+  }
+  .tap {
+    transition: transform 0.15s ease;
+  }
+  .tap:active {
+    transform: scale(0.98);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.pt-safe {
+  padding-top: calc(var(--safe-top) + 12px);
+}
+.pb-tabbar {
+  padding-bottom: calc(var(--safe-bottom) + 96px);
+}
+.pb-safe {
+  padding-bottom: calc(var(--safe-bottom) + 16px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.35s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

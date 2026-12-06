@@ -1,0 +1,142 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { LEVELS, type Level } from "@/data/program";
+import { resetAll, updateSettings, useHydrated, useStore } from "@/lib/store";
+import { Header, Segmented, Toggle } from "@/components/ui";
+import { unlockAudio, go } from "@/lib/feedback";
+
+function Row({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-2.5">
+      <div className="min-w-0">
+        <p className="text-[16px]">{title}</p>
+        {sub && <p className="text-muted text-[12px]">{sub}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Stepper({ value, onChange, step = 1, min = 0, max = 999, unit }: { value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; unit: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <button className="tap grid h-8 w-8 place-items-center rounded-full bg-[rgba(118,118,128,.12)] text-[18px]" onClick={() => onChange(Math.max(min, value - step))} aria-label="Decrease">
+        −
+      </button>
+      <span className="w-14 text-center text-[16px] font-semibold tabular-nums">
+        {value}
+        <span className="text-muted text-[12px]"> {unit}</span>
+      </span>
+      <button className="tap grid h-8 w-8 place-items-center rounded-full bg-[rgba(118,118,128,.12)] text-[18px]" onClick={() => onChange(Math.min(max, value + step))} aria-label="Increase">
+        +
+      </button>
+    </div>
+  );
+}
+
+export default function Settings() {
+  const { settings: s, history } = useStore();
+  const ready = useHydrated();
+  const [confirm, setConfirm] = useState(false);
+  if (!ready) return <main className="pb-tabbar min-h-dvh" />;
+
+  const L = LEVELS[s.level];
+
+  return (
+    <main className="pb-tabbar">
+      <Header title="Settings" />
+
+      <div className="flex flex-col gap-5 px-5">
+        <section>
+          <p className="section-label mb-1.5 px-1">You</p>
+          <div className="glass divide-y divide-[var(--color-line)]">
+            <Row title="Name">
+              <input
+                value={s.name}
+                onChange={(e) => updateSettings({ name: e.target.value })}
+                placeholder="Optional"
+                className="w-36 bg-transparent text-right text-[16px] outline-none placeholder:text-muted"
+              />
+            </Row>
+            <Row title="Body weight" sub="Used for calorie estimate">
+              <Stepper value={s.bodyKg} onChange={(bodyKg) => updateSettings({ bodyKg })} min={30} max={200} unit="kg" />
+            </Row>
+          </div>
+        </section>
+
+        <section>
+          <p className="section-label mb-1.5 px-1">Training</p>
+          <div className="glass divide-y divide-[var(--color-line)]">
+            <div className="px-4 py-3">
+              <p className="mb-2 text-[16px]">Level</p>
+              <Segmented<Level>
+                value={s.level}
+                onChange={(level) => updateSettings({ level })}
+                options={(Object.keys(LEVELS) as Level[]).map((k) => ({ value: k, label: LEVELS[k].label }))}
+              />
+              <p className="text-muted mt-2 text-[12px]">
+                {L.sets} sets per move · reps ×{L.repMul} · {L.rest}s rest
+              </p>
+            </div>
+            <Row title="I have dumbbells" sub="Off = bodyweight swaps">
+              <Toggle label="I have dumbbells" on={s.hasDumbbells} onChange={(hasDumbbells) => updateSettings({ hasDumbbells })} />
+            </Row>
+            {s.hasDumbbells && (
+              <Row title="Dumbbell weight" sub="Shown during the workout">
+                <Stepper value={s.dumbbellKg} onChange={(dumbbellKg) => updateSettings({ dumbbellKg })} step={0.5} min={0.5} max={50} unit="kg" />
+              </Row>
+            )}
+            <Row title="Rest between sets" sub={s.rest === null ? `Level default (${L.rest}s)` : "Custom"}>
+              <Stepper value={s.rest ?? L.rest} onChange={(rest) => updateSettings({ rest })} step={5} min={10} max={180} unit="s" />
+            </Row>
+          </div>
+        </section>
+
+        <section>
+          <p className="section-label mb-1.5 px-1">During workout</p>
+          <div className="glass divide-y divide-[var(--color-line)]">
+            <Row title="Sound & voice" sub="Beeps and exercise names">
+              <Toggle
+                label="Sound"
+                on={s.sound}
+                onChange={(sound) => {
+                  updateSettings({ sound });
+                  if (sound) {
+                    unlockAudio();
+                    go();
+                  }
+                }}
+              />
+            </Row>
+            <Row title="Vibration" sub="Android only">
+              <Toggle label="Vibration" on={s.vibrate} onChange={(vibrate) => updateSettings({ vibrate })} />
+            </Row>
+          </div>
+        </section>
+
+        <section>
+          <p className="section-label mb-1.5 px-1">Data</p>
+          <div className="glass divide-y divide-[var(--color-line)]">
+            <Row title="Workouts completed">
+              <span className="text-muted text-[16px]">{history.length}</span>
+            </Row>
+            <button className="w-full px-4 py-3.5 text-left text-[16px] text-[#ff3b30]" onClick={() => (confirm ? (resetAll(), setConfirm(false)) : setConfirm(true))}>
+              {confirm ? "Tap again to erase everything" : "Reset all data"}
+            </button>
+          </div>
+        </section>
+
+        <section className="glass p-4 text-[13px] leading-relaxed text-ink-2">
+          <p className="mb-1 font-semibold text-ink">Install on your phone</p>
+          <b>iPhone:</b> open in Safari → Share → <i>Add to Home Screen</i>.<br />
+          <b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.<br />
+          Works offline after the first visit.
+          <p className="text-muted mt-3 text-[11px]">
+            Exercise images: free-exercise-db (public domain). Calorie numbers are estimates.
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}

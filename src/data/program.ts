@@ -1,0 +1,145 @@
+export type Equipment = "dumbbell" | "none";
+
+/** One exercise inside a workout. reps OR secs. `side` = per side. `swap` = no-dumbbell alternative. */
+export type Move = {
+  ex: string;
+  reps?: number;
+  secs?: number;
+  side?: boolean;
+  swap?: { ex: string; reps?: number; secs?: number; side?: boolean };
+};
+
+export type Workout = {
+  id: string;
+  weekday: number; // 0 = Sun … 6 = Sat
+  title: string;
+  focus: string;
+  equipment: Equipment;
+  style: "strength" | "hiit";
+  tint: string; // accent for the card
+  warmup: Move[];
+  main: Move[];
+  cooldown: Move[];
+};
+
+export type Level = "beginner" | "intermediate" | "advanced";
+
+export const LEVELS: Record<Level, { label: string; sets: number; repMul: number; secMul: number; rest: number }> = {
+  beginner: { label: "Beginner", sets: 2, repMul: 0.8, secMul: 0.75, rest: 45 },
+  intermediate: { label: "Intermediate", sets: 3, repMul: 1, secMul: 1, rest: 40 },
+  advanced: { label: "Advanced", sets: 4, repMul: 1.25, secMul: 1.25, rest: 30 },
+};
+
+const t = (ex: string, secs = 30): Move => ({ ex, secs });
+
+export const WORKOUTS: Workout[] = [
+  {
+    id: "upper",
+    weekday: 1,
+    title: "Upper Body",
+    focus: "Chest · Back · Shoulders",
+    equipment: "dumbbell",
+    style: "strength",
+    tint: "#0A84FF",
+    warmup: [t("arm-circles"), t("shoulder-circles"), t("dynamic-chest-stretch"), t("inchworm")],
+    main: [
+      { ex: "dumbbell-floor-press", reps: 10, swap: { ex: "pushups", reps: 10 } },
+      { ex: "one-arm-dumbbell-row", reps: 10, side: true, swap: { ex: "inverted-row", reps: 10 } },
+      { ex: "dumbbell-shoulder-press", reps: 10, swap: { ex: "decline-push-up", reps: 8 } },
+      { ex: "bent-over-two-dumbbell-row", reps: 12, swap: { ex: "superman", reps: 12 } },
+      { ex: "side-lateral-raise", reps: 12, swap: { ex: "push-up-wide", reps: 10 } },
+      { ex: "hammer-curls", reps: 12, swap: { ex: "push-ups-close-triceps-position", reps: 8 } },
+      { ex: "plank", secs: 40 },
+    ],
+    cooldown: [t("triceps-stretch"), t("childs-pose"), t("cat-stretch")],
+  },
+  {
+    id: "lower",
+    weekday: 2,
+    title: "Lower Body & Glutes",
+    focus: "Quads · Glutes · Core",
+    equipment: "none",
+    style: "strength",
+    tint: "#30B0C7",
+    warmup: [t("star-jump"), t("worlds-greatest-stretch"), t("standing-toe-touches")],
+    main: [
+      { ex: "bodyweight-squat", reps: 15 },
+      { ex: "bodyweight-walking-lunge", reps: 10, side: true },
+      { ex: "butt-lift-bridge", reps: 15 },
+      { ex: "step-up-with-knee-raise", reps: 10, side: true },
+      { ex: "glute-kickback", reps: 12, side: true },
+      { ex: "single-leg-glute-bridge", reps: 10, side: true },
+      { ex: "side-bridge", secs: 25, side: true },
+    ],
+    cooldown: [t("quad-stretch"), t("hamstring-stretch"), t("kneeling-hip-flexor")],
+  },
+  {
+    id: "push",
+    weekday: 4,
+    title: "Push & Arms",
+    focus: "Chest · Shoulders · Arms",
+    equipment: "dumbbell",
+    style: "strength",
+    tint: "#5E5CE6",
+    warmup: [t("arm-circles"), t("dynamic-chest-stretch"), t("inchworm")],
+    main: [
+      { ex: "pushups", reps: 12 },
+      { ex: "dumbbell-floor-press", reps: 10, swap: { ex: "pushups-close-and-wide-hand-positions", reps: 10 } },
+      { ex: "arnold-dumbbell-press", reps: 10, swap: { ex: "decline-push-up", reps: 8 } },
+      { ex: "front-two-dumbbell-raise", reps: 12, swap: { ex: "incline-push-up", reps: 12 } },
+      { ex: "standing-dumbbell-triceps-extension", reps: 12, swap: { ex: "body-tricep-press", reps: 10 } },
+      { ex: "bench-dips", reps: 12 },
+      { ex: "dumbbell-bicep-curl", reps: 12, swap: { ex: "inverted-row", reps: 10 } },
+      { ex: "concentration-curls", reps: 10, side: true, swap: { ex: "push-ups-close-triceps-position", reps: 8 } },
+    ],
+    cooldown: [t("triceps-stretch"), t("dynamic-chest-stretch"), t("childs-pose")],
+  },
+  {
+    id: "legs-back",
+    weekday: 5,
+    title: "Legs & Back",
+    focus: "Hamstrings · Quads · Back",
+    equipment: "dumbbell",
+    style: "strength",
+    tint: "#FF9F0A",
+    warmup: [t("worlds-greatest-stretch"), t("standing-toe-touches"), t("cat-stretch")],
+    main: [
+      { ex: "dumbbell-squat", reps: 12, swap: { ex: "bodyweight-squat", reps: 18 } },
+      { ex: "stiff-legged-dumbbell-deadlift", reps: 12, swap: { ex: "single-leg-glute-bridge", reps: 12, side: true } },
+      { ex: "split-squat-with-dumbbells", reps: 10, side: true, swap: { ex: "bodyweight-walking-lunge", reps: 12, side: true } },
+      { ex: "reverse-flyes", reps: 12, swap: { ex: "superman", reps: 15 } },
+      { ex: "bent-arm-dumbbell-pullover", reps: 12, swap: { ex: "inverted-row", reps: 10 } },
+      { ex: "dumbbell-step-ups", reps: 10, side: true, swap: { ex: "step-up-with-knee-raise", reps: 12, side: true } },
+      { ex: "standing-dumbbell-calf-raise", reps: 15, swap: { ex: "star-jump", secs: 30 } },
+    ],
+    cooldown: [t("hamstring-stretch"), t("quad-stretch"), t("standing-hip-flexors")],
+  },
+  {
+    id: "hiit",
+    weekday: 6,
+    title: "Full-Body HIIT & Abs",
+    focus: "Cardio · Core",
+    equipment: "none",
+    style: "hiit",
+    tint: "#FF375F",
+    warmup: [t("fast-skipping"), t("arm-circles"), t("worlds-greatest-stretch")],
+    main: [
+      { ex: "freehand-jump-squat", secs: 30 },
+      { ex: "mountain-climbers", secs: 30 },
+      { ex: "split-jump", secs: 30 },
+      { ex: "star-jump", secs: 30 },
+      { ex: "spider-crawl", secs: 30 },
+      { ex: "crunches", secs: 30 },
+      { ex: "air-bike", secs: 30 },
+      { ex: "reverse-crunch", secs: 30 },
+      { ex: "russian-twist", secs: 30 },
+      { ex: "flutter-kicks", secs: 30 },
+    ],
+    cooldown: [t("childs-pose"), t("cat-stretch"), t("hamstring-stretch")],
+  },
+];
+
+export const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export const workoutFor = (weekday: number) => WORKOUTS.find((w) => w.weekday === weekday);
+export const getWorkout = (id: string) => WORKOUTS.find((w) => w.id === id);

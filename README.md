@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Home Workout
 
-## Getting Started
+A mobile-first PWA: a 5-day home workout plan with 3 dumbbell days and 2 no-equipment days, moving exercise demos, and a light Apple-style glass UI.
 
-First, run the development server:
+| Day | Workout | Equipment |
+|---|---|---|
+| Mon | Upper Body | Dumbbell |
+| Tue | Lower Body & Glutes | None |
+| Thu | Push & Arms | Dumbbell |
+| Fri | Legs & Back | Dumbbell |
+| Sat | Full-Body HIIT & Abs | None |
+
+- **3 levels**: change sets, reps, and rest. Turn off **"I have dumbbells"** and every dumbbell move switches to a bodyweight swap.
+- **Workout player**: 10-second get-ready, rep or timed moves, rest screen with "next up", beeps and voice cues, vibration, and screen kept awake.
+- **Progress**: stored on the device in localStorage. You get a weekly ring, a streak (rest days don't break it), and minutes and kcal totals.
+- **PWA**: installable to the home screen. The service worker caches every animation and workout page, so it works offline.
+
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun install
+bun run dev            # http://localhost:3000
+bun run build && bun run start   # production (service worker on)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+To test on a phone on the same Wi-Fi, open `http://<PC-IP>:3000`. To install it as an app, it needs HTTPS, which you get by deploying (Vercel etc.) or using a tunnel.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Exercise animations
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`scripts/build_assets.py` downloads the two pose photos for each exercise from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense, public domain) and builds:
 
-## Learn More
+- `public/ex/<id>.webp`: looping animation used by the app
+- `public/ex/gif/<id>.gif`: the same loop as a GIF
+- `public/ex/thumb/<id>.webp`: thumbnail
+- `src/data/exercises.json`: names, muscles, and instructions
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+python -I scripts/build_assets.py   # add/rename exercises in the EXERCISES dict first
+python -I scripts/make_icons.py     # PWA icons
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Using your own demos:** replace `public/ex/<id>.webp` with any animated WebP or GIF you have the rights to, keeping the same file name.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The program lives in `src/data/program.ts`, and the session and level logic in `src/lib/session.ts`.

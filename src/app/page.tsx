@@ -1,69 +1,152 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import { WEEK, WORKOUTS, workoutFor } from "@/data/program";
+import { dayKey, startOfWeek, streakDays, useHydrated, useStore, weekSessions } from "@/lib/store";
+import { HeroWorkout, WorkoutRow } from "@/components/WorkoutCard";
+import { Ring } from "@/components/ui";
+import { IconFlame, IconMoon } from "@/components/icons";
+
+function greeting(h: number) {
+  if (h < 11) return "Good morning";
+  if (h < 15) return "Good afternoon";
+  if (h < 19) return "Good evening";
+  return "Good night";
+}
+
+export default function Today() {
+  const { settings, history } = useStore();
+  const ready = useHydrated();
+  // dates depend on the device clock → render after hydration only
+  if (!ready) return <main className="pb-tabbar min-h-dvh" />;
+
+  const now = new Date();
+  const today = workoutFor(now.getDay());
+  const week = weekSessions(history, now);
+  const doneIds = new Set(week.map((s) => s.workout));
+  const doneToday = history.some((h) => dayKey(new Date(h.date)) === dayKey(now));
+  const streak = streakDays(history);
+  const totalMin = week.reduce((a, s) => a + s.minutes, 0);
+  const totalKcal = week.reduce((a, s) => a + s.kcal, 0);
+
+  // next workout after today
+  const next = [1, 2, 3, 4, 5, 6, 7].map((i) => workoutFor((now.getDay() + i) % 7)).find(Boolean);
+
+  const monday = startOfWeek(now);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(d.getDate() + i);
+    const w = workoutFor(d.getDay());
+    const did = history.some((h) => dayKey(new Date(h.date)) === dayKey(d));
+    return { d, w, did, isToday: dayKey(d) === dayKey(now) };
+  });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="pb-tabbar">
+      <header className="pt-safe px-5 pb-2">
+        <p className="section-label">
+          {now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+        </p>
+        <h1 className="large-title">
+          {greeting(now.getHours())}
+          {ready && settings.name ? `, ${settings.name}` : ""}
+        </h1>
+      </header>
+
+      {/* week strip */}
+      <section className="px-5">
+        <div className="glass flex justify-between px-3 py-3">
+          {days.map(({ d, w, did, isToday }) => (
+            <div key={d.toISOString()} className="flex w-10 flex-col items-center gap-1.5">
+              <span className={`text-[11px] font-semibold ${isToday ? "text-accent" : "text-muted"}`}>
+                {WEEK[d.getDay()].charAt(0)}
+              </span>
+              <span
+                className={`grid h-9 w-9 place-items-center rounded-full text-[15px] font-semibold ${
+                  did
+                    ? "bg-good text-white"
+                    : isToday
+                      ? "bg-accent text-white"
+                      : w
+                        ? "bg-white/80 text-ink"
+                        : "text-muted"
+                }`}
+              >
+                {d.getDate()}
+              </span>
+              <span className="h-1 w-1 rounded-full" style={{ background: w ? w.tint : "transparent" }} />
+            </div>
+          ))}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+      </section>
+
+      {/* today */}
+      <section className="mt-6 px-5">
+        <p className="section-label mb-2 px-1">Today</p>
+        {today ? (
+          <HeroWorkout w={today} done={ready && doneToday} />
+        ) : (
+          <div className="glass rise p-5">
+            <div className="flex items-center gap-3">
+              <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[rgba(94,92,230,.12)] text-[#5e5ce6]">
+                <IconMoon size={24} />
+              </div>
+              <div>
+                <h2 className="text-[22px] font-bold">Rest day</h2>
+                <p className="text-muted text-[15px]">Recovery is part of the plan. Stretch, walk, hydrate.</p>
+              </div>
+            </div>
+            {next && (
+              <Link href={`/workout/${next.id}`} className="btn btn-ghost mt-4 w-full">
+                Do {next.title} anyway
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* stats */}
+      <section className="mt-6 grid grid-cols-2 gap-3 px-5">
+        <div className="glass flex items-center gap-3 p-3.5">
+          <Ring value={(ready ? doneIds.size : 0) / 5} size={52} stroke={6}>
+            <span className="text-[15px] font-bold">{ready ? doneIds.size : 0}/5</span>
+          </Ring>
+          <div>
+            <p className="text-[15px] font-semibold whitespace-nowrap">This week</p>
+            <p className="text-muted text-[13px]">{ready ? totalMin : 0} min</p>
+          </div>
+        </div>
+        <div className="glass flex items-center gap-3 p-3.5">
+          <div className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-[rgba(255,159,10,.14)] text-[#ff9f0a]">
+            <IconFlame size={28} />
+          </div>
+          <div>
+            <p className="text-[15px] font-semibold whitespace-nowrap">{ready ? streak : 0}-day streak</p>
+            <p className="text-muted text-[13px]">{ready ? totalKcal : 0} kcal</p>
+          </div>
+        </div>
+      </section>
+
+      {/* this week list */}
+      <section className="mt-6 px-5">
+        <div className="mb-2 flex items-center justify-between px-1">
+          <p className="section-label">Your week</p>
+          <Link href="/plan" className="text-accent text-[15px]">
+            See plan
+          </Link>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          {WORKOUTS.map((w) => (
+            <WorkoutRow
+              key={w.id}
+              w={w}
+              label={WEEK[w.weekday]}
+              done={ready && doneIds.has(w.id)}
+              today={w.weekday === now.getDay()}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          ))}
         </div>
-      </main>
-    </div>
+      </section>
+    </main>
   );
 }
