@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Level } from "@/data/program";
+import { WORKOUTS, type Level, type Workout } from "@/data/program";
 
 export type Settings = {
   level: Level;
@@ -12,10 +12,30 @@ export type Settings = {
   sound: boolean;
   vibrate: boolean;
   name: string;
+  /** index = weekday (0 Sun … 6 Sat) → workout id, or null for rest */
+  schedule: (string | null)[];
+  /** "HH:MM" local time for calendar reminders, or null */
+  remindAt: string | null;
 };
 
+export const DEFAULT_SCHEDULE: (string | null)[] = Array.from(
+  { length: 7 },
+  (_, d) => WORKOUTS.find((w) => w.weekday === d)?.id ?? null,
+);
+
+const byWorkoutId = new Map(WORKOUTS.map((w) => [w.id, w]));
+const sched = (s: Pick<Settings, "schedule">) => (s.schedule?.length === 7 ? s.schedule : DEFAULT_SCHEDULE);
+/** workout planned for a weekday (0 = Sun) */
+export const workoutOn = (s: Pick<Settings, "schedule">, day: number): Workout | undefined => {
+  const id = sched(s)[day];
+  return id ? byWorkoutId.get(id) : undefined;
+};
+/** weekdays a workout is planned on, Monday-first */
+export const daysOf = (s: Pick<Settings, "schedule">, id: string) =>
+  [1, 2, 3, 4, 5, 6, 0].filter((d) => sched(s)[d] === id);
+
 export type Session = { clientId: string; workout: string; date: string; minutes: number; kcal: number };
-export type Account = { id: string; email: string; name: string } | null;
+export type Account = { id: string; email: string; name: string; calendar?: string } | null;
 
 type State = { settings: Settings; history: Session[]; account: Account };
 
@@ -31,6 +51,8 @@ const DEFAULT: State = {
     sound: true,
     vibrate: true,
     name: "",
+    schedule: DEFAULT_SCHEDULE,
+    remindAt: null,
   },
   history: [],
   account: null,
@@ -144,8 +166,8 @@ export async function bootSession() {
       return signedOut();
     }
     if (r.ok) {
-      const { user } = await r.json();
-      state = { ...state, account: user };
+      const { user, calendar } = await r.json();
+      state = { ...state, account: { ...user, calendar } };
       emit(false);
       await syncNow(true);
     }
@@ -218,15 +240,15 @@ export function weekSessions(history: Session[], ref = new Date()) {
   });
 }
 
-export function streakDays(history: Session[]) {
+export function streakDays(history: Session[], settings?: Pick<Settings, "schedule">) {
   const days = new Set(history.map((h) => dayKey(new Date(h.date))));
   let n = 0;
   const d = new Date();
   if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
-  // count back allowing rest days (Wed/Sun) without breaking the streak
+  // count back; planned rest days do not break the streak
   for (let i = 0; i < 400; i++) {
     const k = dayKey(d);
-    const rest = d.getDay() === 0 || d.getDay() === 3;
+    const rest = settings ? !workoutOn(settings, d.getDay()) : d.getDay() === 0 || d.getDay() === 3;
     if (days.has(k)) n++;
     else if (!rest) break;
     d.setDate(d.getDate() - 1);

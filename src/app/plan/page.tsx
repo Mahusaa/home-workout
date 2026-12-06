@@ -1,7 +1,8 @@
 "use client";
 
-import { LEVELS, WEEK, workoutFor } from "@/data/program";
-import { useHydrated, useStore, weekSessions } from "@/lib/store";
+import Link from "next/link";
+import { LEVELS, WEEK } from "@/data/program";
+import { useHydrated, useStore, weekSessions, workoutOn } from "@/lib/store";
 import { WorkoutRow } from "@/components/WorkoutCard";
 import { Header } from "@/components/ui";
 import { IconMoon } from "@/components/icons";
@@ -19,7 +20,15 @@ export default function Plan() {
 
   return (
     <main className="pb-tabbar">
-      <Header title="Weekly Plan" kicker="5 workouts · 2 rest days" />
+      <Header
+        title="Weekly Plan"
+        kicker={`${ORDER.filter((d) => workoutOn(settings, d)).length} workouts${settings.remindAt ? ` · ${settings.remindAt}` : ""}`}
+        right={
+          <Link href="/settings#schedule" className="text-accent pb-1 text-[16px] font-medium">
+            Edit
+          </Link>
+        }
+      />
 
       <section className="px-5">
         <div className="glass grid grid-cols-3 divide-x divide-[var(--color-line)] py-3 text-center">
@@ -40,7 +49,7 @@ export default function Plan() {
 
       <section className="mt-5 flex flex-col gap-2.5 px-5">
         {ORDER.map((d) => {
-          const w = workoutFor(d);
+          const w = workoutOn(settings, d);
           if (w)
             return (
               <WorkoutRow key={d} w={w} label={WEEK[d]} done={done.has(w.id)} today={d === now.getDay()} />

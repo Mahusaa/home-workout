@@ -68,6 +68,8 @@ const ROWS: Row[] = [
   ["superman", "Superman", "-", "strength", ["Back"], ["Lie face down", "Lift arms and legs"]],
   ["hammer-curls", "Hammer Curl", "db", "strength", ["Arms"], ["Palms face in", "Elbows stay still"]],
   ["dumbbell-bicep-curl", "Alternating Curl", "db", "strength", ["Arms"], ["One arm at a time", "No swinging"]],
+  ["reverse-curl", "Reverse Curl", "db", "strength", ["Arms"], ["Palms face down", "Elbows pinned to sides"]],
+  ["upright-row", "Upright Row", "db", "strength", ["Shoulders", "Back"], ["Lead with the elbows", "Stop at chest height"]],
   ["concentration-curls", "Concentration Curl", "db", "strength", ["Arms"], ["Elbow on inner thigh", "Curl slowly"]],
 
   // core

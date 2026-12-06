@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const COOKIE = "hw_session";
-const PUBLIC = ["/login", "/api/auth"];
+const PUBLIC = ["/login", "/api/auth", "/api/calendar"]; // calendar links carry their own signed token
 
 /** optimistic gate: no session cookie → login page. Real checks happen in the API routes. */
 export function proxy(req: NextRequest) {

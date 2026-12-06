@@ -44,7 +44,7 @@ export const WORKOUTS: Workout[] = [
     style: "strength",
     tint: "#0A84FF",
     warmup: [t("arm-circles"), t("shoulder-circles"), t("dynamic-chest-stretch"), t("inchworm")],
-    blocks: [2, 2, 2, 1],
+    blocks: [2, 2, 2, 2],
     main: [
       // A: push + pull
       { ex: "dumbbell-floor-press", reps: 10, swap: { ex: "pushups", reps: 10 } },
@@ -55,6 +55,8 @@ export const WORKOUTS: Workout[] = [
       // C: delts + arms
       { ex: "side-lateral-raise", reps: 12, swap: { ex: "push-up-wide", reps: 10 } },
       { ex: "hammer-curls", reps: 12, swap: { ex: "push-ups-close-triceps-position", reps: 8 } },
+      // D: shoulders + core
+      { ex: "upright-row", reps: 12, swap: { ex: "push-up-wide", reps: 10 } },
       { ex: "plank", secs: 40 },
     ],
     cooldown: [t("triceps-stretch"), t("childs-pose"), t("cat-stretch")],
@@ -118,7 +120,7 @@ export const WORKOUTS: Workout[] = [
     style: "strength",
     tint: "#FF9F0A",
     warmup: [t("worlds-greatest-stretch"), t("standing-toe-touches"), t("cat-stretch")],
-    blocks: [2, 2, 2, 1],
+    blocks: [2, 2, 2, 2],
     main: [
       // A: legs + upper back
       { ex: "dumbbell-squat", reps: 12, swap: { ex: "bodyweight-squat", reps: 18 } },
@@ -129,7 +131,9 @@ export const WORKOUTS: Workout[] = [
       // C
       { ex: "split-squat-with-dumbbells", reps: 10, side: true, swap: { ex: "bodyweight-walking-lunge", reps: 12, side: true } },
       { ex: "standing-dumbbell-calf-raise", reps: 15, swap: { ex: "star-jump", secs: 30 } },
+      // D: legs + forearms
       { ex: "dumbbell-step-ups", reps: 10, side: true, swap: { ex: "step-up-with-knee-raise", reps: 12, side: true } },
+      { ex: "reverse-curl", reps: 12, swap: { ex: "inverted-row", reps: 10 } },
     ],
     cooldown: [t("hamstring-stretch"), t("quad-stretch"), t("standing-hip-flexors")],
   },

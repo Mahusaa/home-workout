@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { WEEK, WORKOUTS, workoutFor } from "@/data/program";
-import { dayKey, startOfWeek, streakDays, useHydrated, useStore, weekSessions } from "@/lib/store";
+import { WEEK, WORKOUTS } from "@/data/program";
+import { dayKey, daysOf, startOfWeek, streakDays, useHydrated, useStore, weekSessions, workoutOn } from "@/lib/store";
 import { HeroWorkout, WorkoutRow } from "@/components/WorkoutCard";
 import { Ring } from "@/components/ui";
 import { IconFlame, IconMoon } from "@/components/icons";
@@ -21,22 +21,22 @@ export default function Today() {
   if (!ready) return <main className="pb-tabbar min-h-dvh" />;
 
   const now = new Date();
-  const today = workoutFor(now.getDay());
+  const today = workoutOn(settings, now.getDay());
   const week = weekSessions(history, now);
   const doneIds = new Set(week.map((s) => s.workout));
   const doneToday = history.some((h) => dayKey(new Date(h.date)) === dayKey(now));
-  const streak = streakDays(history);
+  const streak = streakDays(history, settings);
   const totalMin = week.reduce((a, s) => a + s.minutes, 0);
   const totalKcal = week.reduce((a, s) => a + s.kcal, 0);
 
   // next workout after today
-  const next = [1, 2, 3, 4, 5, 6, 7].map((i) => workoutFor((now.getDay() + i) % 7)).find(Boolean);
+  const next = [1, 2, 3, 4, 5, 6, 7].map((i) => workoutOn(settings, (now.getDay() + i) % 7)).find(Boolean);
 
   const monday = startOfWeek(now);
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday);
     d.setDate(d.getDate() + i);
-    const w = workoutFor(d.getDay());
+    const w = workoutOn(settings, d.getDay());
     const did = history.some((h) => dayKey(new Date(h.date)) === dayKey(d));
     return { d, w, did, isToday: dayKey(d) === dayKey(now) };
   });
@@ -136,15 +136,18 @@ export default function Today() {
           </Link>
         </div>
         <div className="flex flex-col gap-2.5">
-          {WORKOUTS.map((w) => (
-            <WorkoutRow
-              key={w.id}
-              w={w}
-              label={WEEK[w.weekday]}
-              done={ready && doneIds.has(w.id)}
-              today={w.weekday === now.getDay()}
-            />
-          ))}
+          {WORKOUTS.map((w) => ({ w, days: daysOf(settings, w.id) }))
+            .filter((x) => x.days.length)
+            .sort((a, b) => ((a.days[0] + 6) % 7) - ((b.days[0] + 6) % 7))
+            .map(({ w, days }) => (
+              <WorkoutRow
+                key={w.id}
+                w={w}
+                label={WEEK[days[0]]}
+                done={ready && doneIds.has(w.id)}
+                today={days.includes(now.getDay())}
+              />
+            ))}
         </div>
       </section>
     </main>

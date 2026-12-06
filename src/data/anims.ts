@@ -429,6 +429,23 @@ export const ANIMS: Record<string, Anim> = {
     hold: [100, 180],
     frames: [{ ...SS, ...HANG }, { a1: { a: 8, b: 150 }, a2: { a: 4, b: 146 } }],
   },
+  "reverse-curl": {
+    view: "side",
+    db: "both",
+    beat: 750,
+    hold: [100, 220],
+    frames: [{ ...SS, ...HANG }, { a1: { a: 10, b: 135 }, a2: { a: 6, b: 131 } }],
+  },
+  "upright-row": {
+    view: "front",
+    db: "both",
+    beat: 750,
+    hold: [100, 220],
+    frames: [
+      { ...FS, a1: { a: 6, b: -4 }, a2: { a: 6, b: -4 } },
+      { a1: { a: 78, b: -105 }, a2: { a: 78, b: -105 } },
+    ],
+  },
   "dumbbell-bicep-curl": {
     view: "side",
     db: "both",

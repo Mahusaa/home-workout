@@ -60,4 +60,6 @@ export const VIDEOS: Record<string, { id: string; title: string }> = {
   "body-tricep-press": { id: "MYw-v1WQgEk", title: "Bodyweight Tricep Extension" },
   "standing-dumbbell-triceps-extension": { id: "AYqg9S5FrUU", title: "📌Dumbbell Overhead Triceps Extension | Nail Your Form👌" },
   "glute-kickback": { id: "CFMcLs_XrN0", title: "Stop Doing Donkey Kicks Wrong ❌ Avoid These Common Mistakes #donkeykicks #gluteexercises" },
+  "reverse-curl": { id: "ZG2n5IcYIcY", title: "Avoid this on Reverse Curls" },
+  "upright-row": { id: "K0dYqPCaO14", title: "How-To Perform Upright Rows | Dumbbell Exercise Tutorial" },
 };

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { LEVELS, WEEK, getWorkout, type Level } from "@/data/program";
 import { buildSteps, estimate, kcal, mainBlocks, repLabel, resolveWorkout, roundsFor, setsLabel, type Item } from "@/lib/session";
 import Figure from "@/components/Figure";
-import { updateSettings, useStore } from "@/lib/store";
-import { EquipBadge, Segmented, Toggle } from "@/components/ui";
+import { daysOf, updateSettings, useStore } from "@/lib/store";
+import { BackLink, EquipBadge, Segmented, Toggle } from "@/components/ui";
 import { IconBack, IconClock, IconFlame, IconPlay, IconSwap } from "@/components/icons";
 
 function Row({ item, n, sets, tag }: { item: Item; n: number | string; sets?: number; tag?: boolean }) {
@@ -62,18 +62,18 @@ export default function WorkoutDetail({ id }: { id: string }) {
           className="pointer-events-none absolute inset-0"
           style={{ background: "linear-gradient(180deg, rgba(255,255,255,.0) 75%, #f4f5fa 100%)" }}
         />
-        <Link
+        <BackLink
           href="/plan"
           aria-label="Back"
           className="glass-strong tap absolute grid h-10 w-10 place-items-center rounded-full"
           style={{ top: "calc(var(--safe-top) + 12px)", left: 16 }}
         >
           <IconBack size={20} />
-        </Link>
+        </BackLink>
       </div>
 
       <section className="relative -mt-2 px-5">
-        <p className="section-label">{WEEK[w.weekday]}day</p>
+        <p className="section-label">{daysOf(settings, w.id).map((d) => WEEK[d]).join(" · ") || "Not scheduled"}</p>
         <h1 className="large-title">{w.title}</h1>
         <p className="text-muted mt-1 text-[15px]">{w.focus}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
