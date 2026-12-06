@@ -1,5 +1,5 @@
 import { EXERCISES, type Exercise } from "@/data/exercises";
-import { LEVELS, type Level, type Move, type Workout } from "@/data/program";
+import { LEVELS, WORKOUTS, type Level, type Move, type Workout } from "@/data/program";
 
 export { EXERCISES, type Exercise };
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
@@ -16,7 +16,38 @@ export type Item = {
   secs?: number;
   side?: boolean;
   swapped: boolean;
+  /** user picked a different exercise for this slot */
+  custom?: boolean;
 };
+
+/** user's own exercise choices: `${workoutId}:${mainIndex}` → exercise id */
+export type Swaps = Record<string, string>;
+export const slotKey = (workoutId: string, i: number) => `${workoutId}:${i}`;
+
+// moves done one side at a time, learned from the program
+const SIDED = new Set(
+  WORKOUTS.flatMap((w) => [...w.warmup, ...w.main, ...w.cooldown]).flatMap((m) => [
+    ...(m.side ? [m.ex] : []),
+    ...(m.swap?.side ? [m.swap.ex] : []),
+  ]),
+);
+
+/** same kind of move that trains the same main muscle (and fits the equipment you have) */
+export function alternativesFor(ex: Exercise, hasDumbbells: boolean) {
+  const main = ex.muscles[0];
+  return EXERCISES.filter(
+    (e) =>
+      e.id !== ex.id &&
+      e.kind === ex.kind &&
+      (hasDumbbells || e.equipment === "none") &&
+      e.muscles.includes(main),
+  ).sort(
+    (a, b) =>
+      Number(b.muscles[0] === main) - Number(a.muscles[0] === main) ||
+      Number(b.muscles.includes(main)) - Number(a.muscles.includes(main)) ||
+      a.name.localeCompare(b.name),
+  );
+}
 
 export type Step =
   | { kind: "work"; phase: Phase; item: Item; set: number; sets: number; block?: number; tag?: string }
@@ -40,12 +71,13 @@ export function blocksOf(w: Workout): number[][] {
 }
 
 /** for the detail screen: [{ label: "Superset A" | null, items }] */
-export function mainBlocks(w: Workout, level: Level, hasDumbbells: boolean) {
-  const r = resolveWorkout(w, level, hasDumbbells);
+export function mainBlocks(w: Workout, level: Level, hasDumbbells: boolean, swaps?: Swaps) {
+  const r = resolveWorkout(w, level, hasDumbbells, swaps);
   let letter = 0;
   return blocksOf(w).map((b) => ({
     label: b.length > 1 ? `Superset ${LETTERS[letter++]}` : null,
     items: b.map((i) => r.main[i]),
+    idx: b,
   }));
 }
 
@@ -73,10 +105,16 @@ function resolve(m: Move, level: Level, hasDumbbells: boolean, phase: Phase): It
   };
 }
 
-export function resolveWorkout(w: Workout, level: Level, hasDumbbells: boolean) {
+export function resolveWorkout(w: Workout, level: Level, hasDumbbells: boolean, swaps?: Swaps) {
   return {
     warmup: w.warmup.map((m) => resolve(m, level, hasDumbbells, "warmup")),
-    main: w.main.map((m) => resolve(m, level, hasDumbbells, "main")),
+    main: w.main.map((m, i) => {
+      const it = resolve(m, level, hasDumbbells, "main");
+      const pick = swaps?.[slotKey(w.id, i)];
+      const ex = pick ? getExercise(pick) : undefined;
+      if (!ex || ex.id === it.ex.id || (!hasDumbbells && ex.equipment === "dumbbell")) return it;
+      return { ...it, ex, side: SIDED.has(ex.id), swapped: false, custom: true };
+    }),
     cooldown: w.cooldown.map((m) => resolve(m, level, hasDumbbells, "cooldown")),
   };
 }
@@ -84,10 +122,10 @@ export function resolveWorkout(w: Workout, level: Level, hasDumbbells: boolean) 
 export const roundsFor = (w: Workout, level: Level) =>
   w.style === "hiit" ? Math.max(2, LEVELS[level].sets - 1) : LEVELS[level].sets;
 
-export function buildSteps(w: Workout, level: Level, hasDumbbells: boolean, restOverride?: number): Step[] {
+export function buildSteps(w: Workout, level: Level, hasDumbbells: boolean, restOverride?: number, swaps?: Swaps): Step[] {
   const L = LEVELS[level];
   const rest = restOverride ?? (w.style === "hiit" ? Math.max(15, L.rest - 20) : L.rest);
-  const r = resolveWorkout(w, level, hasDumbbells);
+  const r = resolveWorkout(w, level, hasDumbbells, swaps);
   const rounds = roundsFor(w, level);
   const work: Extract<Step, { kind: "work" }>[] = [];
 

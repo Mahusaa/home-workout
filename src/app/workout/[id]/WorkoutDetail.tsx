@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { LEVELS, WEEK, getWorkout, type Level } from "@/data/program";
-import { buildSteps, estimate, kcal, mainBlocks, repLabel, resolveWorkout, roundsFor, setsLabel, type Item } from "@/lib/session";
+import { useState } from "react";
+import { alternativesFor, buildSteps, estimate, getExercise, kcal, mainBlocks, repLabel, resolveWorkout, roundsFor, setsLabel, slotKey, type Item } from "@/lib/session";
 import Figure from "@/components/Figure";
 import { daysOf, updateSettings, useStore } from "@/lib/store";
 import { BackLink, EquipBadge, Segmented, Toggle } from "@/components/ui";
 import { IconBack, IconClock, IconFlame, IconPlay, IconSwap } from "@/components/icons";
 
-function Row({ item, n, sets, tag }: { item: Item; n: number | string; sets?: number; tag?: boolean }) {
+function Row({ item, n, sets, tag, onChange }: { item: Item; n: number | string; sets?: number; tag?: boolean; onChange?: () => void }) {
   return (
-    <Link href={`/library/${item.ex.id}`} className="tap flex items-center gap-3 py-2.5">
+    <div className="flex items-center gap-2">
+    <Link href={`/library/${item.ex.id}`} className="tap flex min-w-0 flex-1 items-center gap-3 py-2.5">
       <div className="relative h-[60px] w-[90px] shrink-0 overflow-hidden rounded-[14px] bg-white">
         <Figure id={item.ex.id} className="h-full w-full" />
         <span className={`absolute top-1 left-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-white ${tag ? "bg-accent" : "bg-black/55"}`}>
@@ -26,9 +28,65 @@ function Row({ item, n, sets, tag }: { item: Item; n: number | string; sets?: nu
               <IconSwap size={12} /> swap
             </span>
           )}
+          {item.custom && <span className="text-accent ml-1.5">· your pick</span>}
         </p>
       </div>
     </Link>
+    {onChange && (
+      <button onClick={onChange} className="tap text-accent shrink-0 rounded-full bg-[rgba(10,132,255,.1)] px-3 py-1.5 text-[13px] font-semibold">
+        Change
+      </button>
+    )}
+    </div>
+  );
+}
+
+/** pick another exercise for one workout slot */
+function ChangeSheet({ current, original, hasDumbbells, onPick, onClose }: { current: Item; original: string; hasDumbbells: boolean; onPick: (id: string | null) => void; onClose: () => void }) {
+  const orig = getExercise(original);
+  const list = alternativesFor(orig, hasDumbbells).filter((e) => e.id !== current.ex.id);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end bg-black/25" onClick={onClose}>
+      <div
+        className="glass-strong rise mx-auto max-h-[80dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] p-5"
+        style={{ paddingBottom: "calc(var(--safe-bottom) + 20px)" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[rgba(60,60,67,.2)]" />
+        <div className="mb-1 flex items-center justify-between">
+          <p className="text-[20px] font-bold">Change exercise</p>
+          <button onClick={onClose} className="text-accent text-[16px] font-semibold">
+            Cancel
+          </button>
+        </div>
+        <p className="text-muted mb-3 text-[13px]">
+          Instead of {current.ex.name} · same muscles · {current.secs ? `${current.secs}s` : `${current.reps} reps`}
+        </p>
+        {current.custom && (
+          <button onClick={() => onPick(null)} className="glass tap mb-3 flex w-full items-center gap-3 p-2.5 text-left">
+            <Figure id={orig.id} className="h-[52px] w-[78px] shrink-0 overflow-hidden rounded-[12px]" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-semibold">{orig.name}</p>
+              <p className="text-muted text-[12px]">Back to the original</p>
+            </div>
+          </button>
+        )}
+        <div className="glass divide-y divide-[var(--color-line)] px-2.5">
+          {list.map((e) => (
+            <button key={e.id} onClick={() => onPick(e.id)} className="tap flex w-full items-center gap-3 py-2.5 text-left">
+              <Figure id={e.id} className="h-[52px] w-[78px] shrink-0 overflow-hidden rounded-[12px]" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-semibold">{e.name}</p>
+                <p className="text-muted truncate text-[12px]">
+                  {e.equipment === "dumbbell" ? "Dumbbell" : "No equipment"} · {e.muscles.join(", ")}
+                </p>
+              </div>
+            </button>
+          ))}
+          {list.length === 0 && <p className="text-muted py-4 text-center text-[14px]">No alternatives for this one</p>}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -45,9 +103,20 @@ function Section({ label, hint, children }: { label: string; hint?: string; chil
 export default function WorkoutDetail({ id }: { id: string }) {
   const w = getWorkout(id)!;
   const { settings } = useStore();
-  const steps = buildSteps(w, settings.level, settings.hasDumbbells, settings.rest ?? undefined);
+  const [changing, setChanging] = useState<number | null>(null);
+  const swaps = settings.swaps ?? {};
+  const steps = buildSteps(w, settings.level, settings.hasDumbbells, settings.rest ?? undefined, swaps);
   const { minutes } = estimate(steps);
-  const r = resolveWorkout(w, settings.level, settings.hasDumbbells);
+  const r = resolveWorkout(w, settings.level, settings.hasDumbbells, swaps);
+  const pick = (i: number, id: string | null) => {
+    const next = { ...swaps };
+    if (id) next[slotKey(w.id, i)] = id;
+    else delete next[slotKey(w.id, i)];
+    updateSettings({ swaps: next });
+    setChanging(null);
+  };
+  /** the exercise the plan would use in this slot without your pick */
+  const originalOf = (i: number) => resolveWorkout(w, settings.level, settings.hasDumbbells).main[i].ex.id;
   const rounds = roundsFor(w, settings.level);
   const eq = w.equipment === "dumbbell" && !settings.hasDumbbells ? "none" : w.equipment;
 
@@ -122,7 +191,7 @@ export default function WorkoutDetail({ id }: { id: string }) {
       {w.style === "hiit" ? (
         <Section label={`Circuit · ${rounds} rounds`} hint="All moves back to back, short rest, repeat">
           {r.main.map((it, i) => (
-            <Row key={it.ex.id + i} item={it} n={r.warmup.length + i + 1} />
+            <Row key={it.ex.id + i} item={it} n={r.warmup.length + i + 1} onChange={() => setChanging(i)} />
           ))}
         </Section>
       ) : (
@@ -132,7 +201,7 @@ export default function WorkoutDetail({ id }: { id: string }) {
             <p className="text-muted mb-2 px-1 text-[13px]">Do the pair back to back, rest, repeat {rounds}×. Then the next pair.</p>
           )}
           <div className="flex flex-col gap-3">
-            {mainBlocks(w, settings.level, settings.hasDumbbells).map((b, bi) => (
+            {mainBlocks(w, settings.level, settings.hasDumbbells, swaps).map((b, bi) => (
               <div key={bi} className="glass px-3 pt-2">
                 {b.label && (
                   <div className="flex items-center justify-between px-1 pt-1">
@@ -143,9 +212,9 @@ export default function WorkoutDetail({ id }: { id: string }) {
                 <div className="divide-y divide-[var(--color-line)]">
                   {b.items.map((it, j) =>
                     b.label ? (
-                      <Row key={it.ex.id + j} item={it} n={`${b.label.slice(-1)}${j + 1}`} tag />
+                      <Row key={it.ex.id + j} item={it} n={`${b.label.slice(-1)}${j + 1}`} tag onChange={() => setChanging(b.idx[j])} />
                     ) : (
-                      <Row key={it.ex.id + j} item={it} n={b.label ?? "•"} sets={rounds} />
+                      <Row key={it.ex.id + j} item={it} n={b.label ?? "•"} sets={rounds} onChange={() => setChanging(b.idx[j])} />
                     ),
                   )}
                 </div>
@@ -160,6 +229,16 @@ export default function WorkoutDetail({ id }: { id: string }) {
           <Row key={it.ex.id + i} item={it} n={i + 1} />
         ))}
       </Section>
+
+      {changing !== null && (
+        <ChangeSheet
+          current={r.main[changing]}
+          original={originalOf(changing)}
+          hasDumbbells={settings.hasDumbbells}
+          onPick={(id) => pick(changing, id)}
+          onClose={() => setChanging(null)}
+        />
+      )}
 
       {/* sticky start */}
       <div

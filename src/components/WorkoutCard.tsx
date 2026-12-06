@@ -10,15 +10,17 @@ import { IconCheck, IconChevron, IconClock, IconFlame } from "./icons";
 
 export function useWorkoutMeta(w: Workout) {
   const { settings } = useStore();
-  const steps = buildSteps(w, settings.level, settings.hasDumbbells, settings.rest ?? undefined);
+  const steps = buildSteps(w, settings.level, settings.hasDumbbells, settings.rest ?? undefined, settings.swaps);
   const { minutes } = estimate(steps);
   const eq = w.equipment === "dumbbell" && !settings.hasDumbbells ? "none" : w.equipment;
-  return { minutes, kcal: kcal(minutes, w.style, settings.bodyKg), eq, swapped: eq !== w.equipment };
+  const first = steps.find((x) => x.kind === "work" && x.phase === "main");
+  const cover = first?.kind === "work" ? first.item.ex.id : w.main[0].ex;
+  return { minutes, kcal: kcal(minutes, w.style, settings.bodyKg), eq, swapped: eq !== w.equipment, cover };
 }
 
 export function HeroWorkout({ w, done }: { w: Workout; done?: boolean }) {
   const m = useWorkoutMeta(w);
-  const cover = w.main[0].ex;
+  const cover = m.cover;
   return (
     <Link href={`/workout/${w.id}`} className="glass tap rise block overflow-hidden">
       <div className="relative aspect-[3/2] w-full overflow-hidden bg-white">

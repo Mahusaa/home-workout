@@ -15,7 +15,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
   if (!userId) return new Response("Not found", { status: 404 });
 
   const [row] = await db.select().from(schema.settings).where(eq(schema.settings.userId, userId)).limit(1);
-  const st = (row?.data ?? {}) as { schedule?: (string | null)[]; remindAt?: string | null; level?: Level; hasDumbbells?: boolean; rest?: number | null };
+  const st = (row?.data ?? {}) as { schedule?: (string | null)[]; remindAt?: string | null; level?: Level; hasDumbbells?: boolean; rest?: number | null; swaps?: Record<string, string> };
   const schedule = st.schedule?.length === 7 ? st.schedule : Array.from({ length: 7 }, (_, d) => WORKOUTS.find((w) => w.weekday === d)?.id ?? null);
   const [hh, mm] = (st.remindAt ?? "06:00").split(":").map(Number);
   const host = new URL(req.url).host;
@@ -27,7 +27,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
   schedule.forEach((id, day) => {
     const w = WORKOUTS.find((x) => x.id === id);
     if (!w) return;
-    const minutes = estimate(buildSteps(w, st.level ?? "beginner", st.hasDumbbells ?? true, st.rest ?? undefined)).minutes;
+    const minutes = estimate(buildSteps(w, st.level ?? "beginner", st.hasDumbbells ?? true, st.rest ?? undefined, st.swaps)).minutes;
     // first occurrence on/after today, floating local time (no timezone → "4 AM wherever you are")
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     d.setDate(d.getDate() + ((day - d.getDay() + 7) % 7));

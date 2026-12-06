@@ -53,7 +53,7 @@ function useWakeLock() {
 
 function Run({ w, settings }: { w: Workout; settings: Settings }) {
   const router = useRouter();
-  const [steps] = useState(() => buildSteps(w, settings.level, settings.hasDumbbells, settings.rest ?? undefined));
+  const [steps] = useState(() => buildSteps(w, settings.level, settings.hasDumbbells, settings.rest ?? undefined, settings.swaps));
   const [idx, setIdx] = useState(-1); // -1 = get ready, steps.length = finished
   const [left, setLeft] = useState<number | null>(READY_SECS); // seconds remaining for timed phases
   const [paused, setPaused] = useState(false);

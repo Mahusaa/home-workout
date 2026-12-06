@@ -16,6 +16,8 @@ export type Settings = {
   schedule: (string | null)[];
   /** "HH:MM" local time for calendar reminders, or null */
   remindAt: string | null;
+  /** your own exercise picks per workout slot (see Swaps in session.ts) */
+  swaps: Record<string, string>;
 };
 
 export const DEFAULT_SCHEDULE: (string | null)[] = Array.from(
@@ -53,6 +55,7 @@ const DEFAULT: State = {
     name: "",
     schedule: DEFAULT_SCHEDULE,
     remindAt: null,
+    swaps: {},
   },
   history: [],
   account: null,
