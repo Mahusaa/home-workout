@@ -217,7 +217,7 @@ export default function Settings() {
           <b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.<br />
           Works offline after the first visit; progress syncs when you are back online.
           <p className="text-muted mt-3 text-[11px]">
-            Animations are original illustrations. Time shown is total time incl. rests; calories are estimates.
+            Animations are original illustrations; cover photos from Unsplash. Time shown is total time incl. rests; calories are estimates.
           </p>
         </section>
       </div>

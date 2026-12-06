@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LEVELS, WEEK, getWorkout, type Level } from "@/data/program";
+import { LEVELS, WEEK, getWorkout, photoOf, type Level } from "@/data/program";
 import { useState } from "react";
 import { alternativesFor, buildSteps, estimate, getExercise, kcal, mainBlocks, repLabel, resolveWorkout, roundsFor, setsLabel, slotKey, type Item } from "@/lib/session";
 import Figure from "@/components/Figure";
@@ -125,11 +125,12 @@ export default function WorkoutDetail({ id }: { id: string }) {
       {/* hero */}
       <div className="relative">
         <div className="aspect-[3/2] w-full overflow-hidden bg-white">
-          <Figure id={r.main[0].ex.id} className="h-full w-full" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photoOf(w.id)} alt="" className="h-full w-full object-cover" width={1000} height={667} />
         </div>
         <div
           className="pointer-events-none absolute inset-0"
-          style={{ background: "linear-gradient(180deg, rgba(255,255,255,.0) 75%, #f4f5fa 100%)" }}
+          style={{ background: "linear-gradient(180deg, rgba(244,245,250,0) 55%, #f4f5fa 100%)" }}
         />
         <BackLink
           href="/plan"

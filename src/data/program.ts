@@ -166,3 +166,7 @@ export const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export const workoutFor = (weekday: number) => WORKOUTS.find((w) => w.weekday === weekday);
 export const getWorkout = (id: string) => WORKOUTS.find((w) => w.id === id);
+
+/** cover photo per workout (Unsplash License, credits in public/images/workouts/CREDITS.md) */
+export const photoOf = (id: string) => `/images/workouts/${id}.webp`;
+export const REST_PHOTO = "/images/workouts/rest.webp";

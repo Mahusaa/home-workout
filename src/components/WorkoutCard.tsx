@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { Workout } from "@/data/program";
+import { photoOf, type Workout } from "@/data/program";
 import { buildSteps, estimate, kcal } from "@/lib/session";
-import Figure from "./Figure";
 import { useStore } from "@/lib/store";
 import { EquipBadge } from "./ui";
 import { IconCheck, IconChevron, IconClock, IconFlame } from "./icons";
@@ -20,14 +19,14 @@ export function useWorkoutMeta(w: Workout) {
 
 export function HeroWorkout({ w, done }: { w: Workout; done?: boolean }) {
   const m = useWorkoutMeta(w);
-  const cover = m.cover;
   return (
     <Link href={`/workout/${w.id}`} className="glass tap rise block overflow-hidden">
       <div className="relative aspect-[3/2] w-full overflow-hidden bg-white">
-        <Figure id={cover} className="h-full w-full" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photoOf(w.id)} alt="" className="h-full w-full object-cover" width={1000} height={667} />
         <div
           className="absolute inset-0"
-          style={{ background: `linear-gradient(180deg, transparent 70%, rgba(255,255,255,.9) 100%)` }}
+          style={{ background: `linear-gradient(180deg, transparent 55%, rgba(255,255,255,.92) 100%)` }}
         />
         {done && (
           <span className="pill absolute top-3 right-3" style={{ background: "#30d158", color: "white" }}>

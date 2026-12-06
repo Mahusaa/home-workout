@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { WEEK, WORKOUTS } from "@/data/program";
+import { REST_PHOTO, WEEK, WORKOUTS } from "@/data/program";
 import { dayKey, daysOf, startOfWeek, streakDays, useHydrated, useStore, weekSessions, workoutOn } from "@/lib/store";
 import { HeroWorkout, WorkoutRow } from "@/components/WorkoutCard";
 import { Ring } from "@/components/ui";
@@ -86,7 +86,13 @@ export default function Today() {
         {today ? (
           <HeroWorkout w={today} done={ready && doneToday} />
         ) : (
-          <div className="glass rise p-5">
+          <div className="glass rise overflow-hidden">
+            <div className="relative aspect-[2/1] w-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={REST_PHOTO} alt="" className="h-full w-full object-cover" width={1000} height={667} />
+              <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 50%, rgba(255,255,255,.9) 100%)" }} />
+            </div>
+            <div className="px-5 pb-5">
             <div className="flex items-center gap-3">
               <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[rgba(94,92,230,.12)] text-[#5e5ce6]">
                 <IconMoon size={24} />
@@ -101,6 +107,7 @@ export default function Today() {
                 Do {next.title} anyway
               </Link>
             )}
+            </div>
           </div>
         )}
       </section>
