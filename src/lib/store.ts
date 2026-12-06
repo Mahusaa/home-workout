@@ -14,9 +14,10 @@ export type Settings = {
   name: string;
 };
 
-export type Session = { workout: string; date: string; minutes: number; kcal: number };
+export type Session = { clientId: string; workout: string; date: string; minutes: number; kcal: number };
+export type Account = { id: string; email: string; name: string } | null;
 
-type State = { settings: Settings; history: Session[] };
+type State = { settings: Settings; history: Session[]; account: Account };
 
 const KEY = "hw-state-v1";
 
@@ -32,6 +33,7 @@ const DEFAULT: State = {
     name: "",
   },
   history: [],
+  account: null,
 };
 
 let state: State = DEFAULT;
@@ -45,20 +47,111 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const p = JSON.parse(raw) as Partial<State>;
-      state = { settings: { ...DEFAULT.settings, ...p.settings }, history: p.history ?? [] };
+      const history = (p.history ?? []).map((h) => ({ ...h, clientId: h.clientId ?? newId() }));
+      state = { settings: { ...DEFAULT.settings, ...p.settings }, history, account: p.account ?? null };
     }
   } catch {
     /* ignore corrupt storage */
   }
 }
 
-function emit() {
+export const newId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+function emit(sync = true) {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     /* storage full / private mode */
   }
   listeners.forEach((l) => l());
+  if (sync) scheduleSync();
+}
+
+// ---- server sync (Neon) -------------------------------------------------
+
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+function scheduleSync() {
+  if (!state.account || typeof window === "undefined") return;
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => void syncNow(), 800);
+}
+
+type Remote = { settings: Partial<Settings> | null; history: Session[] };
+
+function applyRemote(r: Remote, preferRemoteSettings: boolean) {
+  const seen = new Set(state.history.map((h) => h.clientId));
+  const merged = [...state.history, ...r.history.filter((h) => !seen.has(h.clientId))].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
+  const settings = preferRemoteSettings && r.settings ? { ...state.settings, ...r.settings } : state.settings;
+  state = { ...state, history: merged, settings };
+  emit(false);
+}
+
+/** push local → server, merge server → local */
+export async function syncNow(preferRemoteSettings = false) {
+  load();
+  if (!state.account) return;
+  try {
+    if (preferRemoteSettings) {
+      const g = await fetch("/api/sync", { cache: "no-store" });
+      if (g.status === 401) return signedOut();
+      if (g.ok) applyRemote(await g.json(), true);
+    }
+    const res = await fetch("/api/sync", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ settings: state.settings, history: state.history }),
+    });
+    if (res.status === 401) return signedOut();
+    if (res.ok) applyRemote(await res.json(), false);
+  } catch {
+    /* offline — will retry on next change / app open */
+  }
+}
+
+export function signedIn(account: NonNullable<Account>) {
+  load();
+  state = { ...state, account };
+  emit(false);
+  void syncNow(true);
+}
+
+export function signedOut() {
+  state = { ...DEFAULT };
+  emit(false);
+  if (typeof window !== "undefined" && location.pathname !== "/login") location.href = "/login";
+}
+
+export async function logout() {
+  try {
+    await fetch("/api/auth/logout", { method: "POST" });
+  } finally {
+    signedOut();
+  }
+}
+
+/** on app open: confirm the session is still valid, then pull + push */
+export async function bootSession() {
+  load();
+  try {
+    const r = await fetch("/api/me", { cache: "no-store" });
+    if (r.status === 401) {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+      return signedOut();
+    }
+    if (r.ok) {
+      const { user } = await r.json();
+      state = { ...state, account: user };
+      emit(false);
+      await syncNow(true);
+    }
+  } catch {
+    /* offline: keep using local data */
+  }
 }
 
 export function updateSettings(patch: Partial<Settings>) {
@@ -67,14 +160,15 @@ export function updateSettings(patch: Partial<Settings>) {
   emit();
 }
 
-export function addSession(s: Session) {
+export function addSession(s: Omit<Session, "clientId">) {
   load();
-  state = { ...state, history: [...state.history, s] };
+  state = { ...state, history: [...state.history, { ...s, clientId: newId() }] };
   emit();
 }
 
+/** clears this device's settings (history on the server is kept) */
 export function resetAll() {
-  state = DEFAULT;
+  state = { ...DEFAULT, account: state.account };
   emit();
 }
 

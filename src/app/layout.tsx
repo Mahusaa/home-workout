@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import TabBar from "@/components/TabBar";
 import SWRegister from "@/components/SWRegister";
+import AppBoot from "@/components/AppBoot";
 
 export const metadata: Metadata = {
   title: "Home Workout",
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto min-h-dvh w-full max-w-[480px]">{children}</div>
         <TabBar />
         <SWRegister />
+        <AppBoot />
       </body>
     </html>
   );

@@ -2,7 +2,7 @@
    - exercise animations + icons: cache-first (they never change)
    - Next static assets (hashed): cache-first
    - pages: network-first, fall back to cache when offline */
-const VERSION = "hw-v1";
+const VERSION = "hw-v2";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const PRECACHE = ["/", "/plan", "/library", "/settings", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];

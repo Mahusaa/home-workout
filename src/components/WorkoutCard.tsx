@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import type { Workout } from "@/data/program";
-import { buildSteps, estimate, kcal, media } from "@/lib/session";
+import { buildSteps, estimate, kcal } from "@/lib/session";
+import Figure from "./Figure";
 import { useStore } from "@/lib/store";
 import { EquipBadge } from "./ui";
 import { IconCheck, IconChevron, IconClock, IconFlame } from "./icons";
@@ -21,11 +22,10 @@ export function HeroWorkout({ w, done }: { w: Workout; done?: boolean }) {
   return (
     <Link href={`/workout/${w.id}`} className="glass tap rise block overflow-hidden">
       <div className="relative aspect-[3/2] w-full overflow-hidden bg-white">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={media(cover)} alt="" className="h-full w-full object-cover" />
+        <Figure id={cover} className="h-full w-full" />
         <div
           className="absolute inset-0"
-          style={{ background: `linear-gradient(180deg, transparent 45%, rgba(255,255,255,.95) 100%)` }}
+          style={{ background: `linear-gradient(180deg, transparent 70%, rgba(255,255,255,.9) 100%)` }}
         />
         {done && (
           <span className="pill absolute top-3 right-3" style={{ background: "#30d158", color: "white" }}>
@@ -33,7 +33,7 @@ export function HeroWorkout({ w, done }: { w: Workout; done?: boolean }) {
           </span>
         )}
       </div>
-      <div className="-mt-10 relative px-5 pb-5">
+      <div className="relative -mt-4 px-5 pb-5">
         <div className="mb-2 flex flex-wrap gap-1.5">
           <EquipBadge eq={m.eq} swapped={m.swapped} />
           {w.style === "hiit" && <span className="pill">HIIT circuit</span>}

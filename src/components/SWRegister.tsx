@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { EXERCISES, media, thumb } from "@/lib/session";
 import { WORKOUTS } from "@/data/program";
 
 export default function SWRegister() {
@@ -11,11 +10,8 @@ export default function SWRegister() {
       .register("/sw.js")
       .then(() => navigator.serviceWorker.ready)
       .then((reg) => {
-        // download every animation + workout page once so the whole plan works offline
-        const urls = [
-          ...EXERCISES.flatMap((e) => [media(e.id), thumb(e.id)]),
-          ...WORKOUTS.flatMap((w) => [`/workout/${w.id}`, `/workout/${w.id}/play`]),
-        ];
+        // animations are drawn in code, so caching the pages is enough for offline use
+        const urls = ["/library", ...WORKOUTS.flatMap((w) => [`/workout/${w.id}`, `/workout/${w.id}/play`])];
         reg.active?.postMessage({ type: "precache", urls });
       })
       .catch(() => {});

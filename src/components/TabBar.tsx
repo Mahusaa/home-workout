@@ -13,7 +13,7 @@ const TABS = [
 
 export default function TabBar() {
   const path = usePathname();
-  if (path.endsWith("/play")) return null;
+  if (path.endsWith("/play") || path === "/login" || path.startsWith("/dev")) return null;
 
   return (
     <nav

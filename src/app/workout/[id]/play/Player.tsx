@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getWorkout, type Workout } from "@/data/program";
-import { buildSteps, kcal, media, repLabel, thumb, type Item, type Step } from "@/lib/session";
+import { buildSteps, kcal, repLabel, type Item, type Step } from "@/lib/session";
+import { youtube } from "@/data/exercises";
+import Figure from "@/components/Figure";
 import { addSession, useHydrated, useStore, type Settings } from "@/lib/store";
 import { beep, buzz, cheer, go, say, tick, unlockAudio } from "@/lib/feedback";
 import { Ring } from "@/components/ui";
+import { IconYoutube } from "@/components/icons";
 import { IconCheck, IconClose, IconFlame, IconClock, IconInfo, IconNext, IconPause, IconPlay, IconPrev } from "@/components/icons";
 
 const READY_SECS = 10;
@@ -55,6 +58,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
   const [idx, setIdx] = useState(-1); // -1 = get ready, steps.length = finished
   const [left, setLeft] = useState<number | null>(READY_SECS); // seconds remaining for timed phases
   const [paused, setPaused] = useState(false);
+  const [startedAt] = useState(() => Date.now());
   const [elapsed, setElapsed] = useState(0);
   const [sheet, setSheet] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -103,8 +107,8 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
     if (finished) return;
     const t = setInterval(() => {
       const s = S.current;
+      setElapsed(Math.round((Date.now() - startedAt) / 1000)); // wall clock, pauses included
       if (s.paused) return;
-      setElapsed((e) => e + 1);
       if (s.left === null) return;
       const n = s.left - 1;
       if (s.sound && n > 0 && n <= 3) tick();
@@ -121,7 +125,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
       else setLeft(n);
     }, 1000);
     return () => clearInterval(t);
-  }, [finished, enter, steps]);
+  }, [finished, enter, steps, startedAt]);
 
   const minutes = Math.max(1, Math.round(elapsed / 60));
   const burned = kcal(minutes, w.style, settings.bodyKg);
@@ -227,8 +231,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
           <div className="px-4">
             <div className="glass relative overflow-hidden p-0">
               <div className="aspect-[3/2] w-full overflow-hidden rounded-[22px] bg-white">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img key={shown.ex.id} src={media(shown.ex.id)} alt={`${shown.ex.name} demo`} className="h-full w-full object-cover" />
+                <Figure key={shown.ex.id} id={shown.ex.id} className="h-full w-full" speed={paused ? 0.0001 : 1} />
               </div>
               <button
                 aria-label="How to do it"
@@ -363,9 +366,8 @@ function RestView({
         </div>
       </div>
       <div className="glass mb-2 flex items-center gap-3 p-3">
-        <div className="h-[72px] w-[108px] shrink-0 overflow-hidden rounded-[14px] bg-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={media(next.ex.id)} alt="" className="h-full w-full object-cover" />
+        <div className="h-[84px] w-[126px] shrink-0 overflow-hidden rounded-[14px] bg-white">
+          <Figure id={next.ex.id} className="h-full w-full" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="section-label">
@@ -383,30 +385,34 @@ function HowTo({ item, onClose }: { item: Item; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-black/25" onClick={onClose}>
       <div
-        className="glass-strong rise mx-auto max-h-[80dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] p-5"
+        className="glass-strong rise mx-auto max-h-[85dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] p-5"
         style={{ paddingBottom: "calc(var(--safe-bottom) + 20px)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[rgba(60,60,67,.2)]" />
-        <div className="flex items-start gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={thumb(item.ex.id)} alt="" className="h-16 w-24 rounded-xl object-cover" />
-          <div>
-            <p className="text-[20px] font-bold">{item.ex.name}</p>
-            <p className="text-muted text-[13px] capitalize">{[...item.ex.primary, ...item.ex.secondary].join(" · ")}</p>
-          </div>
+        <div className="overflow-hidden rounded-[18px]">
+          <Figure id={item.ex.id} className="aspect-[3/2] w-full" />
         </div>
-        <ol className="mt-4 flex flex-col gap-3">
-          {item.ex.instructions.map((s, i) => (
-            <li key={i} className="flex gap-3 text-[15px] leading-snug text-ink-2">
-              <span className="bg-accent grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white">{i + 1}</span>
-              {s}
+        <p className="mt-4 text-[22px] font-bold">{item.ex.name}</p>
+        <p className="text-muted text-[13px]">{item.ex.muscles.join(" · ")}</p>
+        <ul className="mt-3 flex flex-col gap-2">
+          {item.ex.cues.map((c) => (
+            <li key={c} className="flex items-center gap-2.5 text-[16px] text-ink">
+              <span className="bg-good grid h-5 w-5 shrink-0 place-items-center rounded-full text-white">
+                <IconCheck size={12} strokeWidth={3.2} />
+              </span>
+              {c}
             </li>
           ))}
-        </ol>
-        <button className="btn btn-ghost mt-5 w-full" onClick={onClose}>
-          Close
-        </button>
+        </ul>
+        <div className="mt-5 flex gap-2.5">
+          <a href={youtube(item.ex.name)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost flex-1 whitespace-nowrap">
+            <IconYoutube size={20} /> Watch video
+          </a>
+          <button className="btn btn-primary flex-1" onClick={onClose}>
+            Got it
+          </button>
+        </div>
       </div>
     </div>
   );

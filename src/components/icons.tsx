@@ -126,3 +126,9 @@ export const IconMoon = ({ size, ...p }: P) => (
     <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
   </svg>
 );
+export const IconYoutube = ({ size = 24, ...p }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden {...p}>
+    <rect x="1.5" y="5" width="21" height="14" rx="4.5" fill="#FF0000" />
+    <path d="M10 9v6l5.2-3z" fill="#fff" />
+  </svg>
+);

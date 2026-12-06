@@ -138,6 +138,17 @@ body {
     letter-spacing: 0.04em;
     color: var(--color-muted);
   }
+  .input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    font-size: 16px; /* ≥16px stops iOS zoom-on-focus */
+    outline: none;
+    color: var(--color-ink);
+  }
+  .input::placeholder {
+    color: #aeaeb2;
+  }
   .tap {
     transition: transform 0.15s ease;
   }

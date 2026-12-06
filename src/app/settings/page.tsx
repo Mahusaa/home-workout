@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { LEVELS, type Level } from "@/data/program";
-import { resetAll, updateSettings, useHydrated, useStore } from "@/lib/store";
+import { logout, resetAll, updateSettings, useHydrated, useStore } from "@/lib/store";
 import { Header, Segmented, Toggle } from "@/components/ui";
 import { unlockAudio, go } from "@/lib/feedback";
 
@@ -36,7 +36,7 @@ function Stepper({ value, onChange, step = 1, min = 0, max = 999, unit }: { valu
 }
 
 export default function Settings() {
-  const { settings: s, history } = useStore();
+  const { settings: s, history, account } = useStore();
   const ready = useHydrated();
   const [confirm, setConfirm] = useState(false);
   if (!ready) return <main className="pb-tabbar min-h-dvh" />;
@@ -48,6 +48,24 @@ export default function Settings() {
       <Header title="Settings" />
 
       <div className="flex flex-col gap-5 px-5">
+        <section>
+          <p className="section-label mb-1.5 px-1">Account</p>
+          <div className="glass divide-y divide-[var(--color-line)]">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <div className="bg-accent grid h-11 w-11 shrink-0 place-items-center rounded-full text-[18px] font-bold text-white">
+                {(account?.name || account?.email || "?").charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-[16px] font-semibold">{account?.name || "Signed in"}</p>
+                <p className="text-muted truncate text-[13px]">{account?.email ?? "Syncing…"}</p>
+              </div>
+            </div>
+            <button className="w-full px-4 py-3.5 text-left text-[16px] text-accent" onClick={() => void logout()}>
+              Sign out
+            </button>
+          </div>
+        </section>
+
         <section>
           <p className="section-label mb-1.5 px-1">You</p>
           <div className="glass divide-y divide-[var(--color-line)]">
@@ -122,7 +140,7 @@ export default function Settings() {
               <span className="text-muted text-[16px]">{history.length}</span>
             </Row>
             <button className="w-full px-4 py-3.5 text-left text-[16px] text-[#ff3b30]" onClick={() => (confirm ? (resetAll(), setConfirm(false)) : setConfirm(true))}>
-              {confirm ? "Tap again to erase everything" : "Reset all data"}
+              {confirm ? "Tap again to reset settings" : "Reset settings on this device"}
             </button>
           </div>
         </section>
@@ -131,9 +149,9 @@ export default function Settings() {
           <p className="mb-1 font-semibold text-ink">Install on your phone</p>
           <b>iPhone:</b> open in Safari → Share → <i>Add to Home Screen</i>.<br />
           <b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.<br />
-          Works offline after the first visit.
+          Works offline after the first visit; progress syncs when you are back online.
           <p className="text-muted mt-3 text-[11px]">
-            Exercise images: free-exercise-db (public domain). Calorie numbers are estimates.
+            Animations are original illustrations. Time shown is total time incl. rests; calories are estimates.
           </p>
         </section>
       </div>

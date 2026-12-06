@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { LEVELS, WEEK, getWorkout, type Level } from "@/data/program";
-import { buildSteps, estimate, kcal, media, repLabel, resolveWorkout, setsLabel, thumb, type Item } from "@/lib/session";
+import { buildSteps, estimate, kcal, repLabel, resolveWorkout, roundsFor, setsLabel, type Item } from "@/lib/session";
+import Figure from "@/components/Figure";
 import { updateSettings, useStore } from "@/lib/store";
 import { EquipBadge, Segmented, Toggle } from "@/components/ui";
 import { IconBack, IconClock, IconFlame, IconPlay, IconSwap } from "@/components/icons";
@@ -11,8 +12,7 @@ function Row({ item, n, sets }: { item: Item; n: number; sets?: number }) {
   return (
     <Link href={`/library/${item.ex.id}`} className="tap flex items-center gap-3 py-2.5">
       <div className="relative h-[60px] w-[90px] shrink-0 overflow-hidden rounded-[14px] bg-white">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={thumb(item.ex.id)} alt="" loading="lazy" className="h-full w-full object-cover" />
+        <Figure id={item.ex.id} className="h-full w-full" />
         <span className="absolute top-1 left-1 grid h-5 min-w-5 place-items-center rounded-full bg-black/55 px-1 text-[11px] font-bold text-white">
           {n}
         </span>
@@ -35,11 +35,10 @@ function Row({ item, n, sets }: { item: Item; n: number; sets?: number }) {
 export default function WorkoutDetail({ id }: { id: string }) {
   const w = getWorkout(id)!;
   const { settings } = useStore();
-  const L = LEVELS[settings.level];
   const steps = buildSteps(w, settings.level, settings.hasDumbbells, settings.rest ?? undefined);
   const { minutes } = estimate(steps);
   const r = resolveWorkout(w, settings.level, settings.hasDumbbells);
-  const rounds = w.style === "hiit" ? Math.max(2, L.sets - 1) : L.sets;
+  const rounds = roundsFor(w, settings.level);
   const eq = w.equipment === "dumbbell" && !settings.hasDumbbells ? "none" : w.equipment;
 
   return (
@@ -47,12 +46,11 @@ export default function WorkoutDetail({ id }: { id: string }) {
       {/* hero */}
       <div className="relative">
         <div className="aspect-[3/2] w-full overflow-hidden bg-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={media(r.main[0].ex.id)} alt="" className="h-full w-full object-cover" />
+          <Figure id={r.main[0].ex.id} className="h-full w-full" />
         </div>
         <div
           className="pointer-events-none absolute inset-0"
-          style={{ background: "linear-gradient(180deg, rgba(255,255,255,.0) 50%, #f4f5fa 100%)" }}
+          style={{ background: "linear-gradient(180deg, rgba(255,255,255,.0) 75%, #f4f5fa 100%)" }}
         />
         <Link
           href="/plan"
@@ -64,14 +62,14 @@ export default function WorkoutDetail({ id }: { id: string }) {
         </Link>
       </div>
 
-      <section className="relative -mt-14 px-5">
+      <section className="relative -mt-2 px-5">
         <p className="section-label">{WEEK[w.weekday]}day</p>
         <h1 className="large-title">{w.title}</h1>
         <p className="text-muted mt-1 text-[15px]">{w.focus}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <EquipBadge eq={eq} swapped={eq !== w.equipment} />
           <span className="pill">
-            <IconClock size={13} /> {minutes} min
+            <IconClock size={13} /> ~{minutes} min total
           </span>
           <span className="pill">
             <IconFlame size={13} /> ~{kcal(minutes, w.style, settings.bodyKg)} kcal

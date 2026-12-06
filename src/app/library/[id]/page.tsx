@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
-import { EXERCISES, cap, media } from "@/lib/session";
+import { EXERCISES, youtube } from "@/data/exercises";
 import { WORKOUTS } from "@/data/program";
 import { EquipBadge, Header } from "@/components/ui";
+import Figure from "@/components/Figure";
+import { IconCheck, IconYoutube } from "@/components/icons";
 
 export function generateStaticParams() {
   return EXERCISES.map((e) => ({ id: e.id }));
@@ -21,50 +23,42 @@ export default async function Page(props: PageProps<"/library/[id]">) {
       <Header title={e.name} back="/library" />
       <div className="px-5">
         <div className="glass overflow-hidden p-0">
-          <div className="aspect-[3/2] w-full overflow-hidden rounded-[22px] bg-white">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={media(e.id)} alt={`${e.name} demo`} className="h-full w-full object-cover" />
-          </div>
+          <Figure id={e.id} className="aspect-[3/2] w-full" />
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {e.category === "stretching" ? <span className="pill">Stretch</span> : <EquipBadge eq={e.equipment} />}
-          <span className="pill">{cap(e.level)}</span>
-          {e.primary.map((m) => (
+          {e.kind === "stretch" ? <span className="pill">Stretch</span> : <EquipBadge eq={e.equipment} />}
+          {e.muscles.map((m) => (
             <span key={m} className="pill" style={{ background: "rgba(255,159,10,.14)", color: "#c77700" }}>
-              {cap(m)}
-            </span>
-          ))}
-          {e.secondary.map((m) => (
-            <span key={m} className="pill">
-              {cap(m)}
+              {m}
             </span>
           ))}
         </div>
 
-        <p className="section-label mt-6 mb-2 px-1">How to do it</p>
-        <ol className="glass flex flex-col gap-3 p-4">
-          {e.instructions.map((s, i) => (
-            <li key={i} className="flex gap-3 text-[15px] leading-snug text-ink-2">
-              <span className="bg-accent grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white">
-                {i + 1}
+        <ul className="glass mt-4 flex flex-col gap-2.5 p-4">
+          {e.cues.map((c) => (
+            <li key={c} className="flex items-center gap-2.5 text-[16px]">
+              <span className="bg-good grid h-5 w-5 shrink-0 place-items-center rounded-full text-white">
+                <IconCheck size={12} strokeWidth={3.2} />
               </span>
-              {s}
+              {c}
             </li>
           ))}
-        </ol>
+        </ul>
+
+        <a href={youtube(e.name)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-4 w-full">
+          <IconYoutube size={22} /> Watch on YouTube
+        </a>
 
         {usedIn.length > 0 && (
-          <>
-            <p className="section-label mt-6 mb-2 px-1">In your plan</p>
-            <div className="flex flex-wrap gap-2">
-              {usedIn.map((w) => (
-                <a key={w.id} href={`/workout/${w.id}`} className="glass tap px-3.5 py-2 text-[14px] font-semibold">
-                  {w.title}
-                </a>
-              ))}
-            </div>
-          </>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="section-label mr-1">In your plan</span>
+            {usedIn.map((w) => (
+              <a key={w.id} href={`/workout/${w.id}`} className="glass tap px-3 py-1.5 text-[13px] font-semibold">
+                {w.title}
+              </a>
+            ))}
+          </div>
         )}
       </div>
     </main>
