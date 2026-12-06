@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
-import { EXERCISES, youtube } from "@/data/exercises";
+import { EXERCISES } from "@/data/exercises";
+import { VideoButton } from "@/components/VideoSheet";
 import { WORKOUTS } from "@/data/program";
 import { EquipBadge, Header } from "@/components/ui";
 import Figure from "@/components/Figure";
-import { IconCheck, IconYoutube } from "@/components/icons";
+import { IconCheck } from "@/components/icons";
 
 export function generateStaticParams() {
   return EXERCISES.map((e) => ({ id: e.id }));
@@ -46,9 +47,7 @@ export default async function Page(props: PageProps<"/library/[id]">) {
           ))}
         </ul>
 
-        <a href={youtube(e.name)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-4 w-full">
-          <IconYoutube size={22} /> Watch on YouTube
-        </a>
+        <VideoButton exId={e.id} name={e.name} className="mt-4 w-full" />
 
         {usedIn.length > 0 && (
           <div className="mt-5 flex flex-wrap items-center gap-2">

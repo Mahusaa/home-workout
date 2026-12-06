@@ -24,7 +24,7 @@ export type Step =
 
 /** "dirty time" assumptions: real minutes, not just time under tension */
 export const TIMING = {
-  secPerRep: 3.5, // tempo incl. small pauses
+  // per-rep pace lives in TEMPO below
   ready: 10, // countdown before the first move
   newExercise: 15, // get into position / grab dumbbells
   sameExercise: 5, // re-set between sets
@@ -89,8 +89,24 @@ export function buildSteps(w: Workout, level: Level, hasDumbbells: boolean, rest
 }
 
 /** time actually spent doing one work step (both sides) */
+/** seconds per rep (incl. the small pause between reps) */
+const TEMPO: Record<string, number> = {
+  inchworm: 5, "worlds-greatest-stretch": 6, "spider-crawl": 3.5, "decline-push-up": 3.5,
+  "freehand-jump-squat": 2, "split-jump": 1.5, "star-jump": 1.2, "fast-skipping": 0.8,
+  "mountain-climbers": 0.8, "russian-twist": 1.5, "flutter-kicks": 1, "air-bike": 1.5,
+  crunches: 2.5, "reverse-crunch": 2.5, superman: 3, "arm-circles": 1.2, "shoulder-circles": 1.2,
+};
+export const tempo = (exId: string, kind?: string) => TEMPO[exId] ?? (kind === "cardio" ? 1.5 : 3);
+
+/** how long one set takes (both sides for one-sided moves) */
+export function workSecs(i: Pick<Item, "reps" | "secs" | "side" | "ex">) {
+  const one = i.secs ?? (i.reps ?? 10) * tempo(i.ex.id, i.ex.kind);
+  return i.side ? one * 2 + TIMING.switchSides : one;
+}
+const approx = (s: number) => (s < 60 ? `~${Math.max(5, Math.round(s / 5) * 5)}s` : `~${Math.round(s / 6) / 10} min`);
+
 export function itemSeconds(item: Item) {
-  const one = item.secs ?? (item.reps ?? 10) * TIMING.secPerRep;
+  const one = item.secs ?? (item.reps ?? 10) * tempo(item.ex.id, item.ex.kind);
   return item.side ? one * 2 + TIMING.switchSides : one;
 }
 
@@ -119,11 +135,12 @@ export function kcal(minutes: number, style: Workout["style"], kg = 70) {
   return Math.round(met * kg * (minutes / 60));
 }
 
-export const repLabel = (i: Pick<Item, "reps" | "secs" | "side">) =>
-  (i.secs ? `${i.secs}s` : `×${i.reps}`) + (i.side ? " / side" : "");
+/** "12× · ~35s", "30s / side" */
+export const repLabel = (i: Pick<Item, "reps" | "secs" | "side" | "ex">) =>
+  i.secs ? `${i.secs}s${i.side ? " / side" : ""}` : `${i.reps}×${i.side ? " / side" : ""} · ${approx(workSecs(i))}`;
 
 /** "3 × 10 reps", "3 × 30s / side" */
-export const setsLabel = (sets: number, i: Pick<Item, "reps" | "secs" | "side">) =>
-  `${sets} × ${i.secs ? `${i.secs}s` : `${i.reps} reps`}${i.side ? " / side" : ""}`;
+export const setsLabel = (sets: number, i: Pick<Item, "reps" | "secs" | "side" | "ex">) =>
+  `${sets} × ${i.secs ? `${i.secs}s` : `${i.reps} reps`}${i.side ? " / side" : ""}${i.secs ? "" : ` · ${approx(workSecs(i))} each`}`;
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

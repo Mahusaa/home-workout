@@ -4,13 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getWorkout, type Workout } from "@/data/program";
-import { buildSteps, kcal, repLabel, type Item, type Step } from "@/lib/session";
-import { youtube } from "@/data/exercises";
+import { buildSteps, kcal, repLabel, workSecs, type Item, type Step } from "@/lib/session";
+import { VideoButton } from "@/components/VideoSheet";
 import Figure from "@/components/Figure";
 import { addSession, useHydrated, useStore, type Settings } from "@/lib/store";
 import { beep, buzz, cheer, go, say, tick, unlockAudio } from "@/lib/feedback";
 import { Ring } from "@/components/ui";
-import { IconYoutube } from "@/components/icons";
 import { IconCheck, IconClose, IconFlame, IconClock, IconInfo, IconNext, IconPause, IconPlay, IconPrev } from "@/components/icons";
 
 const READY_SECS = 10;
@@ -61,6 +60,16 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
   const [startedAt] = useState(() => Date.now());
   const [elapsed, setElapsed] = useState(0);
   const [sheet, setSheet] = useState(false);
+  const wasPaused = useRef(false);
+  const openSheet = () => {
+    wasPaused.current = S.current.paused;
+    setPaused(true); // countdown waits while you read / watch
+    setSheet(true);
+  };
+  const closeSheet = () => {
+    setSheet(false);
+    setPaused(wasPaused.current);
+  };
   const [confirmExit, setConfirmExit] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -235,7 +244,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
               </div>
               <button
                 aria-label="How to do it"
-                onClick={() => setSheet(true)}
+                onClick={openSheet}
                 className="glass-strong tap absolute top-3 right-3 grid h-9 w-9 place-items-center rounded-full"
               >
                 <IconInfo size={18} />
@@ -261,6 +270,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
               ) : (
                 <div>
                   <p className="text-[64px] leading-none font-bold tracking-tight">×{shown.reps}</p>
+                  <p className="text-muted mt-1 text-[15px]">about {Math.max(5, Math.round(workSecs(shown) / 5) * 5)} seconds</p>
                   <p className="text-muted mt-2 text-[15px]">
                     {shown.side ? "reps each side" : "reps"}
                     {shown.ex.equipment === "dumbbell" ? ` · ${settings.dumbbellKg} kg` : ""}
@@ -310,7 +320,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
         </>
       )}
 
-      {sheet && <HowTo item={shown} onClose={() => setSheet(false)} />}
+      {sheet && <HowTo item={shown} onClose={closeSheet} />}
       {confirmExit && (
         <div className="fixed inset-0 z-50 grid place-items-end bg-black/25 p-4" onClick={() => setConfirmExit(false)}>
           <div className="glass-strong rise mx-auto w-full max-w-[440px] rounded-[26px] p-5 text-center" onClick={(e) => e.stopPropagation()}>
@@ -406,9 +416,7 @@ function HowTo({ item, onClose }: { item: Item; onClose: () => void }) {
           ))}
         </ul>
         <div className="mt-5 flex gap-2.5">
-          <a href={youtube(item.ex.name)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost flex-1 whitespace-nowrap">
-            <IconYoutube size={20} /> Watch video
-          </a>
+          <VideoButton exId={item.ex.id} name={item.ex.name} className="flex-1" />
           <button className="btn btn-primary flex-1" onClick={onClose}>
             Got it
           </button>
