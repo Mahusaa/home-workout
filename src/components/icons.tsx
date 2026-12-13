@@ -132,3 +132,11 @@ export const IconYoutube = ({ size = 24, ...p }: P) => (
     <path d="M10 9v6l5.2-3z" fill="#fff" />
   </svg>
 );
+export const IconList = ({ size, ...p }: P) => (
+  <svg {...base(size, p)}>
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    <circle cx="4.5" cy="6" r="1" fill="currentColor" />
+    <circle cx="4.5" cy="12" r="1" fill="currentColor" />
+    <circle cx="4.5" cy="18" r="1" fill="currentColor" />
+  </svg>
+);

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { LEVELS, WEEK, getWorkout, photoOf, type Level } from "@/data/program";
 import { useState } from "react";
-import { alternativesFor, buildSteps, estimate, getExercise, kcal, mainBlocks, repLabel, resolveWorkout, roundsFor, setsLabel, slotKey, type Item } from "@/lib/session";
+import { alternativesFor, buildSteps, estimate, getExercise, kcal, mainBlocks, repLabel, resolveWorkout, restFor, roundsFor, setsLabel, slotKey, SWITCH_SECS, TIMING, type Item } from "@/lib/session";
 import Figure from "@/components/Figure";
 import { daysOf, updateSettings, useStore } from "@/lib/store";
 import { BackLink, EquipBadge, Segmented, Toggle } from "@/components/ui";
@@ -90,6 +90,16 @@ function ChangeSheet({ current, original, hasDumbbells, onPick, onClose }: { cur
   );
 }
 
+/** the pause between two rows: switch inside a superset, or rest after a round */
+function Gap({ text, rest }: { text: string; rest?: boolean }) {
+  return (
+    <p className={`flex items-center gap-2 py-1.5 pl-[38px] text-[12px] font-semibold ${rest ? "text-[#1f9d47]" : "text-muted"}`}>
+      <span className="h-3 border-l-2 border-dashed border-current opacity-50" />
+      {text}
+    </p>
+  );
+}
+
 function Section({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="mt-5 px-5">
@@ -106,7 +116,8 @@ export default function WorkoutDetail({ id }: { id: string }) {
   const [changing, setChanging] = useState<number | null>(null);
   const swaps = settings.swaps ?? {};
   const steps = buildSteps(w, settings.level, settings.hasDumbbells, settings.rest ?? undefined, swaps);
-  const { minutes } = estimate(steps);
+  const { minutes } = estimate(steps, settings.repSpeed);
+  const rest = restFor(w, settings.level, settings.rest ?? undefined);
   const r = resolveWorkout(w, settings.level, settings.hasDumbbells, swaps);
   const pick = (i: number, id: string | null) => {
     const next = { ...swaps };
@@ -190,7 +201,7 @@ export default function WorkoutDetail({ id }: { id: string }) {
       </Section>
 
       {w.style === "hiit" ? (
-        <Section label={`Circuit · ${rounds} rounds`} hint="All moves back to back, short rest, repeat">
+        <Section label={`Circuit · ${rounds} rounds`} hint={`${rest}s rest after every move · repeat the circuit ${rounds}×`}>
           {r.main.map((it, i) => (
             <Row key={it.ex.id + i} item={it} n={r.warmup.length + i + 1} onChange={() => setChanging(i)} />
           ))}
@@ -199,7 +210,10 @@ export default function WorkoutDetail({ id }: { id: string }) {
         <section className="mt-5 px-5">
           <p className="section-label mb-1.5 px-1">Workout</p>
           {w.blocks && (
-            <p className="text-muted mb-2 px-1 text-[13px]">Do the pair back to back, rest, repeat {rounds}×. Then the next pair.</p>
+            <p className="text-muted mb-2 px-1 text-[13px]">
+              Do the pair back to back ({SWITCH_SECS}s to switch), rest {rest}s, repeat {rounds}×. Then the next pair.
+              {r.main.some((it) => it.side) && ` One-sided moves: left side first, ${TIMING.switchSides}s, then right.`}
+            </p>
           )}
           <div className="flex flex-col gap-3">
             {mainBlocks(w, settings.level, settings.hasDumbbells, swaps).map((b, bi) => (
@@ -210,14 +224,18 @@ export default function WorkoutDetail({ id }: { id: string }) {
                     <p className="text-muted text-[12px] font-semibold">{rounds} rounds</p>
                   </div>
                 )}
-                <div className="divide-y divide-[var(--color-line)]">
+                <div>
                   {b.items.map((it, j) =>
                     b.label ? (
-                      <Row key={it.ex.id + j} item={it} n={`${b.label.slice(-1)}${j + 1}`} tag onChange={() => setChanging(b.idx[j])} />
+                      <div key={it.ex.id + j}>
+                        {j > 0 && <Gap text={`${SWITCH_SECS}s switch — no rest`} />}
+                        <Row item={it} n={`${b.label.slice(-1)}${j + 1}`} tag onChange={() => setChanging(b.idx[j])} />
+                      </div>
                     ) : (
                       <Row key={it.ex.id + j} item={it} n={b.label ?? "•"} sets={rounds} onChange={() => setChanging(b.idx[j])} />
                     ),
                   )}
+                  <Gap text={`Rest ${rest}s after ${b.label ? "each round" : "each set"}`} rest />
                 </div>
               </div>
             ))}

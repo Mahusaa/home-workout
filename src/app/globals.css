@@ -188,6 +188,20 @@ body {
   animation: rise 0.35s ease both;
 }
 
+@keyframes rep-pop {
+  from {
+    transform: scale(1.25);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.rep-pop {
+  animation: rep-pop 0.22s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

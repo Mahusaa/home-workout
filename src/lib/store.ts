@@ -18,6 +18,8 @@ export type Settings = {
   remindAt: string | null;
   /** your own exercise picks per workout slot (see Swaps in session.ts) */
   swaps: Record<string, string>;
+  /** rep counter speed: 1 = normal pace, 2 = twice as fast */
+  repSpeed: number;
 };
 
 export const DEFAULT_SCHEDULE: (string | null)[] = Array.from(
@@ -56,6 +58,7 @@ const DEFAULT: State = {
     schedule: DEFAULT_SCHEDULE,
     remindAt: null,
     swaps: {},
+    repSpeed: 1,
   },
   history: [],
   account: null,

@@ -49,9 +49,15 @@ export function alternativesFor(ex: Exercise, hasDumbbells: boolean) {
   );
 }
 
+export type Side = "left" | "right";
+export type WorkStep = { kind: "work"; phase: Phase; item: Item; set: number; sets: number; block?: number; tag?: string; half?: Side };
 export type Step =
-  | { kind: "work"; phase: Phase; item: Item; set: number; sets: number; block?: number; tag?: string }
-  | { kind: "rest"; secs: number; next: Item; switch?: boolean };
+  | WorkStep
+  /** switch = to the superset partner, sides = same move, other side */
+  | { kind: "rest"; secs: number; next: Item; switch?: boolean; sides?: boolean };
+
+/** one-sided moves always start on the left, then the right */
+export const SIDE_LABEL: Record<Side, string> = { left: "Left side", right: "Right side" };
 
 /** short pause to move to the 2nd exercise of a superset */
 export const SWITCH_SECS = 10;
@@ -122,12 +128,15 @@ export function resolveWorkout(w: Workout, level: Level, hasDumbbells: boolean, 
 export const roundsFor = (w: Workout, level: Level) =>
   w.style === "hiit" ? Math.max(2, LEVELS[level].sets - 1) : LEVELS[level].sets;
 
+/** rest after a set / round (strength) or after each move (HIIT) */
+export const restFor = (w: Workout, level: Level, restOverride?: number) =>
+  restOverride ?? (w.style === "hiit" ? Math.max(15, LEVELS[level].rest - 20) : LEVELS[level].rest);
+
 export function buildSteps(w: Workout, level: Level, hasDumbbells: boolean, restOverride?: number, swaps?: Swaps): Step[] {
-  const L = LEVELS[level];
-  const rest = restOverride ?? (w.style === "hiit" ? Math.max(15, L.rest - 20) : L.rest);
+  const rest = restFor(w, level, restOverride);
   const r = resolveWorkout(w, level, hasDumbbells, swaps);
   const rounds = roundsFor(w, level);
-  const work: Extract<Step, { kind: "work" }>[] = [];
+  const work: WorkStep[] = [];
 
   r.warmup.forEach((item) => work.push({ kind: "work", phase: "warmup", item, set: 1, sets: 1 }));
   if (w.style === "hiit") {
@@ -145,11 +154,20 @@ export function buildSteps(w: Workout, level: Level, hasDumbbells: boolean, rest
   }
   r.cooldown.forEach((item) => work.push({ kind: "work", phase: "cooldown", item, set: 1, sets: 1 }));
 
+  // one-sided moves become two steps: left, then right
+  const split = work.flatMap((st): WorkStep[] =>
+    st.item.side ? [{ ...st, half: "left" }, { ...st, half: "right" }] : [st],
+  );
+
   const steps: Step[] = [];
-  work.forEach((st, i) => {
+  split.forEach((st, i) => {
     steps.push(st);
-    const nxt = work[i + 1];
+    const nxt = split[i + 1];
     if (!nxt) return;
+    if (st.half === "left" && nxt.half === "right") {
+      steps.push({ kind: "rest", secs: TIMING.switchSides, next: nxt.item, sides: true });
+      return;
+    }
     if (st.phase === "main" && nxt.phase === "main" && st.block !== undefined && st.block === nxt.block && st.set === nxt.set) {
       steps.push({ kind: "rest", secs: SWITCH_SECS, next: nxt.item, switch: true }); // superset: straight to the partner move
       return;
@@ -162,7 +180,6 @@ export function buildSteps(w: Workout, level: Level, hasDumbbells: boolean, rest
   return steps;
 }
 
-/** time actually spent doing one work step (both sides) */
 /** seconds per rep (incl. the small pause between reps) */
 const TEMPO: Record<string, number> = {
   inchworm: 5, "worlds-greatest-stretch": 6, "spider-crawl": 3.5, "decline-push-up": 3.5,
@@ -171,6 +188,11 @@ const TEMPO: Record<string, number> = {
   crunches: 2.5, "reverse-crunch": 2.5, superman: 3, "arm-circles": 1.2, "shoulder-circles": 1.2,
 };
 export const tempo = (exId: string, kind?: string) => TEMPO[exId] ?? (kind === "cardio" ? 1.5 : 3);
+/** seconds per rep for the live rep counter, after the user's speed setting */
+export const repSecs = (item: Pick<Item, "ex">, speed = 1) => tempo(item.ex.id, item.ex.kind) / (speed || 1);
+
+/** time for one side (or the whole thing for two-sided moves) */
+export const oneSideSecs = (i: Pick<Item, "reps" | "secs" | "ex">, speed = 1) => i.secs ?? (i.reps ?? 10) * repSecs(i, speed);
 
 /** how long one set takes (both sides for one-sided moves) */
 export function workSecs(i: Pick<Item, "reps" | "secs" | "side" | "ex">) {
@@ -179,26 +201,27 @@ export function workSecs(i: Pick<Item, "reps" | "secs" | "side" | "ex">) {
 }
 const approx = (s: number) => (s < 120 ? `~${Math.max(5, Math.round(s / 5) * 5)}s` : `~${Math.round(s / 6) / 10} min`);
 
-export function itemSeconds(item: Item) {
-  const one = item.secs ?? (item.reps ?? 10) * tempo(item.ex.id, item.ex.kind);
-  return item.side ? one * 2 + TIMING.switchSides : one;
-}
+/** time actually spent doing one work step */
+export const stepWorkSecs = (st: WorkStep, speed = 1) => {
+  const one = oneSideSecs(st.item, speed);
+  return st.item.side && !st.half ? one * 2 + TIMING.switchSides : one;
+};
 
 /**
  * Dirty-time estimate: work + rest + getting into position + switching sides +
  * the opening countdown. This is roughly what the clock on the wall will say.
  */
-export function estimate(steps: Step[]) {
-  let secs = TIMING.ready;
+export function estimate(steps: Step[], speed = 1, withReady = true) {
+  let secs = withReady ? TIMING.ready : 0;
   let prevEx = "";
   let afterSwitch = false;
   for (const s of steps) {
     if (s.kind === "rest") {
       secs += s.secs;
-      afterSwitch = !!s.switch;
+      afterSwitch = !!(s.switch || s.sides);
       continue;
     }
-    secs += itemSeconds(s.item);
+    secs += stepWorkSecs(s, speed);
     // the switch pause already is the transition time
     if (!afterSwitch) secs += s.item.ex.id === prevEx ? TIMING.sameExercise : TIMING.newExercise;
     afterSwitch = false;

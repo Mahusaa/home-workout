@@ -4,15 +4,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getWorkout, type Workout } from "@/data/program";
-import { buildSteps, kcal, repLabel, workSecs, type Item, type Step } from "@/lib/session";
+import { buildSteps, estimate, kcal, repLabel, repSecs, SIDE_LABEL, type Item, type Step, type WorkStep } from "@/lib/session";
 import { VideoButton } from "@/components/VideoSheet";
 import Figure from "@/components/Figure";
-import { addSession, useHydrated, useStore, type Settings } from "@/lib/store";
+import { addSession, updateSettings, useHydrated, useStore, type Settings } from "@/lib/store";
 import { beep, buzz, cheer, go, say, tick, unlockAudio } from "@/lib/feedback";
 import { Ring } from "@/components/ui";
-import { IconCheck, IconClose, IconFlame, IconClock, IconInfo, IconNext, IconPause, IconPlay, IconPrev } from "@/components/icons";
+import { IconCheck, IconClose, IconFlame, IconClock, IconInfo, IconList, IconNext, IconPause, IconPlay, IconPrev } from "@/components/icons";
 
 const READY_SECS = 10;
+/** beat before the rep counter starts, so you can get into position */
+const LEAD_IN_MS = 2500;
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 export default function Player({ id }: { id: string }) {
   const ready = useHydrated();
@@ -26,8 +29,8 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floo
 function stepSecs(st: Step | undefined): number | null {
   if (!st) return null;
   if (st.kind === "rest") return st.secs;
-  if (st.item.secs) return st.item.secs * (st.item.side ? 2 : 1);
-  return null; // rep-based: user taps Done
+  if (st.item.secs) return st.item.secs * (st.item.side && !st.half ? 2 : 1);
+  return null; // rep-based: the rep counter drives it
 }
 
 function useWakeLock() {
@@ -51,6 +54,17 @@ function useWakeLock() {
   }, []);
 }
 
+/** "Exercise n of N" counts a left+right pair once */
+const counts = (st: Step) => st.kind === "work" && st.half !== "right";
+/** heading a work step belongs to in the overview */
+function groupOf(st: WorkStep, hiit: boolean) {
+  if (st.phase === "warmup") return "Warm-up";
+  if (st.phase === "cooldown") return "Cool-down";
+  if (hiit) return `Round ${st.set} of ${st.sets}`;
+  if (st.tag) return `Superset ${st.tag[0]} · Round ${st.set} of ${st.sets}`;
+  return `${st.item.ex.name} · Set ${st.set} of ${st.sets}`;
+}
+
 function Run({ w, settings }: { w: Workout; settings: Settings }) {
   const router = useRouter();
   const [steps] = useState(() => buildSteps(w, settings.level, settings.hasDumbbells, settings.rest ?? undefined, settings.swaps));
@@ -59,15 +73,17 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
   const [paused, setPaused] = useState(false);
   const [startedAt] = useState(() => Date.now());
   const [elapsed, setElapsed] = useState(0);
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<"howto" | "overview" | null>(null);
+  const [rep, setRep] = useState(0); // 0 = lead-in, 1..reps = counting
+  const speed = settings.repSpeed || 1;
   const wasPaused = useRef(false);
-  const openSheet = () => {
+  const openSheet = (which: "howto" | "overview") => {
     wasPaused.current = S.current.paused;
     setPaused(true); // countdown waits while you read / watch
-    setSheet(true);
+    setSheet(which);
   };
   const closeSheet = () => {
-    setSheet(false);
+    setSheet(null);
     setPaused(wasPaused.current);
   };
   const [confirmExit, setConfirmExit] = useState(false);
@@ -87,6 +103,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
       const st = steps[i];
       setIdx(i);
       setPaused(false);
+      setRep(0);
       setLeft(stepSecs(st));
       if (i >= steps.length) {
         if (sound) {
@@ -100,11 +117,12 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
       if (st.kind === "work") {
         if (sound) {
           go();
-          say(`${st.item.ex.name}. ${st.item.secs ? `${st.item.secs} seconds` : `${st.item.reps} reps`}${st.item.side ? " each side" : ""}`);
+          const amount = st.item.secs ? `${st.item.secs} seconds` : `${st.item.reps} reps`;
+          say(st.half ? `${SIDE_LABEL[st.half]}. ${st.item.ex.name}, ${amount}` : `${st.item.ex.name}. ${amount}`);
         }
         if (vib) buzz(120);
       } else {
-        if (sound) say(st.switch ? `Switch. ${st.next.ex.name}` : `Rest. Next up, ${st.next.ex.name}`);
+        if (sound) say(st.sides ? "Switch to your right side" : st.switch ? `Switch. ${st.next.ex.name}` : `Rest. Next up, ${st.next.ex.name}`);
         if (vib) buzz([60, 40, 60]);
       }
     },
@@ -121,20 +139,41 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
       if (s.left === null) return;
       const n = s.left - 1;
       if (s.sound && n > 0 && n <= 3) tick();
-      // half-way on per-side timed holds
-      const st = steps[s.idx];
-      if (st?.kind === "work" && st.item.side && st.item.secs && n === st.item.secs) {
-        if (s.sound) {
-          beep(990, 160);
-          say("Switch sides");
-        }
-        if (s.vib) buzz(150);
-      }
       if (n <= 0) enter(s.idx + 1);
       else setLeft(n);
     }, 1000);
     return () => clearInterval(t);
   }, [finished, enter, steps, startedAt]);
+
+  // rep counter: 1 … reps at the exercise's pace × your speed, then on to the next step
+  const repStep = cur?.kind === "work" && !cur.item.secs ? cur : undefined;
+  useEffect(() => {
+    if (!repStep || paused) return;
+    const reps = repStep.item.reps ?? 10;
+    const ms = rep === 0 ? LEAD_IN_MS : repSecs(repStep.item, speed) * 1000;
+    const t = setTimeout(() => {
+      const { sound, vib } = S.current;
+      if (rep >= reps) {
+        enter(idx + 1);
+        return;
+      }
+      const n = rep + 1;
+      setRep(n);
+      if (sound) {
+        if (n === reps) beep(990, 160);
+        else tick();
+        if (repSecs(repStep.item, speed) >= 1.1) say(n === reps ? `${n}, last one` : String(n));
+      }
+      if (vib) buzz(30);
+    }, ms);
+    return () => clearTimeout(t);
+  }, [repStep, rep, paused, speed, idx, enter]);
+
+  const setSpeed = (dir: 1 | -1) => {
+    const i = SPEEDS.indexOf(speed);
+    const at = i < 0 ? SPEEDS.indexOf(1) : i;
+    updateSettings({ repSpeed: SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, at + dir))] });
+  };
 
   const minutes = Math.max(1, Math.round(elapsed / 60));
   const burned = kcal(minutes, w.style, settings.bodyKg);
@@ -157,8 +196,8 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
     enter(Math.max(0, i));
   };
 
-  const workSteps = steps.filter((s) => s.kind === "work").length;
-  const workDone = steps.slice(0, Math.max(0, idx)).filter((s) => s.kind === "work").length;
+  const workSteps = steps.filter(counts).length;
+  const workDone = steps.slice(0, Math.max(0, idx)).filter(counts).length;
   const progress = finished ? 1 : workDone / workSteps;
 
   // ---------- finished ----------
@@ -192,15 +231,20 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
 
   // ---------- get ready / work / rest ----------
   const isRest = cur?.kind === "rest";
-  const shown: Item = idx < 0 ? (steps[0] as Extract<Step, { kind: "work" }>).item : cur!.kind === "work" ? cur!.item : cur!.next;
+  const shown: Item = idx < 0 ? (steps[0] as WorkStep).item : cur!.kind === "work" ? cur!.item : cur!.next;
+  /** the work step on screen (or coming up, during the get-ready / rest screens) */
+  const shownStep = (idx < 0 ? steps[0] : cur!.kind === "work" ? cur : steps[idx + 1]) as WorkStep | undefined;
+  const half = shownStep?.half;
   const total = idx < 0 ? READY_SECS : stepSecs(cur) ?? 0;
   const phaseLabel =
     idx < 0
       ? "Get ready"
       : cur!.kind === "rest"
-        ? cur!.switch
-          ? "Switch"
-          : "Rest"
+        ? cur!.sides
+          ? "Switch sides"
+          : cur!.switch
+            ? "Switch"
+            : "Rest"
         : cur!.phase === "warmup"
           ? "Warm-up"
           : cur!.phase === "cooldown"
@@ -225,7 +269,14 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgba(118,118,128,.16)]">
           <div className="bg-accent h-full rounded-full transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
         </div>
-        <span className="text-muted w-12 text-right text-[13px] font-semibold tabular-nums">{fmt(elapsed)}</span>
+        <span className="text-muted w-11 text-right text-[13px] font-semibold tabular-nums">{fmt(elapsed)}</span>
+        <button
+          aria-label="Workout overview"
+          className="glass-strong tap grid h-10 w-10 shrink-0 place-items-center rounded-full"
+          onClick={() => openSheet("overview")}
+        >
+          <IconList size={18} />
+        </button>
       </div>
 
       {isRest ? (
@@ -233,7 +284,8 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
           left={left ?? 0}
           total={total}
           next={shown}
-          label={cur?.kind === "rest" && cur.switch ? "Switch to" : "Rest"}
+          label={cur?.kind === "rest" && cur.sides ? "Switch sides" : cur?.kind === "rest" && cur.switch ? "Switch to" : "Rest"}
+          half={half}
           onAdd={() => setLeft((l) => (l ?? 0) + 20)}
           onSkip={next}
           upcoming={workDone + 1}
@@ -249,7 +301,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
               </div>
               <button
                 aria-label="How to do it"
-                onClick={openSheet}
+                onClick={() => openSheet("howto")}
                 className="glass-strong tap absolute top-3 right-3 grid h-9 w-9 place-items-center rounded-full"
               >
                 <IconInfo size={18} />
@@ -260,6 +312,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
           <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
             <p className="section-label">{phaseLabel}</p>
             <h1 className="mt-1 text-[28px] leading-tight font-bold tracking-tight">{shown.ex.name}</h1>
+            {half && <SideBadge half={half} />}
             {shown.swapped && <p className="mt-1 text-[13px] text-[#1f9d47]">No-dumbbell swap</p>}
 
             <div className="mt-5">
@@ -267,19 +320,34 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
                 <Ring value={(left ?? 0) / (total || 1)} size={150} stroke={10} color={idx < 0 ? "#ff9f0a" : "var(--color-accent)"}>
                   <div>
                     <p className="text-[44px] leading-none font-bold tabular-nums">{left}</p>
-                    <p className="text-muted mt-1 text-[13px]">
-                      {idx < 0 ? "seconds" : shown.side ? (left! > (shown.secs ?? 0) ? "first side" : "second side") : "seconds"}
-                    </p>
+                    <p className="text-muted mt-1 text-[13px]">seconds</p>
                   </div>
                 </Ring>
               ) : (
-                <div>
-                  <p className="text-[64px] leading-none font-bold tracking-tight">×{shown.reps}</p>
-                  <p className="text-muted mt-1 text-[15px]">about {Math.max(5, Math.round(workSecs(shown) / 5) * 5)} seconds</p>
-                  <p className="text-muted mt-2 text-[15px]">
-                    {shown.side ? "reps each side" : "reps"}
-                    {shown.ex.equipment === "dumbbell" ? ` · ${settings.dumbbellKg} kg` : ""}
-                  </p>
+                <div className="flex flex-col items-center">
+                  <Ring value={rep / (shown.reps || 1)} size={150} stroke={10} color={rep === 0 ? "#ff9f0a" : "var(--color-accent)"}>
+                    <div>
+                      {rep === 0 ? (
+                        <p className="text-[30px] leading-none font-bold">Get set</p>
+                      ) : (
+                        <p key={rep} className="rep-pop text-[56px] leading-none font-bold tabular-nums">{rep}</p>
+                      )}
+                      <p className="text-muted mt-1 text-[13px]">
+                        of {shown.reps} reps{shown.ex.equipment === "dumbbell" ? ` · ${settings.dumbbellKg} kg` : ""}
+                      </p>
+                    </div>
+                  </Ring>
+                  <div className="mt-3 flex items-center gap-1 rounded-full bg-[rgba(118,118,128,.12)] p-1">
+                    <button aria-label="Slower" className="tap grid h-8 w-8 place-items-center rounded-full bg-white text-[18px] font-bold shadow-sm disabled:opacity-40" onClick={() => setSpeed(-1)} disabled={speed <= SPEEDS[0]}>
+                      −
+                    </button>
+                    <span className="min-w-[104px] text-center text-[13px] font-semibold tabular-nums">
+                      {repSecs(shown, speed).toFixed(1)}s / rep{speed !== 1 ? ` · ${speed}×` : ""}
+                    </span>
+                    <button aria-label="Faster" className="tap grid h-8 w-8 place-items-center rounded-full bg-white text-[18px] font-bold shadow-sm disabled:opacity-40" onClick={() => setSpeed(1)} disabled={speed >= SPEEDS[SPEEDS.length - 1]}>
+                      +
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -296,7 +364,7 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
                 <button aria-label="Previous" className="btn btn-ghost h-14 w-14 p-0" onClick={prev} disabled={idx <= 0}>
                   <IconPrev size={22} />
                 </button>
-                {left !== null ? (
+                {left !== null || repStep ? (
                   <button
                     aria-label={paused ? "Resume" : "Pause"}
                     className="btn btn-primary h-16 flex-1"
@@ -325,7 +393,20 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
         </>
       )}
 
-      {sheet && <HowTo item={shown} onClose={closeSheet} />}
+      {sheet === "howto" && <HowTo item={shown} onClose={closeSheet} />}
+      {sheet === "overview" && (
+        <Overview
+          steps={steps}
+          idx={idx}
+          hiit={w.style === "hiit"}
+          speed={speed}
+          onClose={closeSheet}
+          onJump={(i) => {
+            setSheet(null);
+            enter(i);
+          }}
+        />
+      )}
       {confirmExit && (
         <div className="fixed inset-0 z-50 grid place-items-end bg-black/25 p-4" onClick={() => setConfirmExit(false)}>
           <div className="glass-strong rise mx-auto w-full max-w-[440px] rounded-[26px] p-5 text-center" onClick={(e) => e.stopPropagation()}>
@@ -346,8 +427,21 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
   );
 }
 
+function SideBadge({ half }: { half: "left" | "right" }) {
+  return (
+    <span
+      className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[14px] font-bold text-white ${half === "left" ? "bg-[#5e5ce6]" : "bg-[#ff9f0a]"}`}
+    >
+      {half === "left" ? "◀ " : ""}
+      {SIDE_LABEL[half]}
+      {half === "right" ? " ▶" : ""}
+    </span>
+  );
+}
+
 function RestView({
   label,
+  half,
   left,
   total,
   next,
@@ -357,6 +451,7 @@ function RestView({
   of,
 }: {
   label: string;
+  half?: "left" | "right";
   left: number;
   total: number;
   next: Item;
@@ -369,6 +464,7 @@ function RestView({
     <div className="flex flex-1 flex-col px-5">
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         <p className="section-label">{label}</p>
+        {label === "Switch sides" && half && <SideBadge half={half} />}
         <p className="mt-2 text-[88px] leading-none font-bold tracking-tight tabular-nums">{fmt(left)}</p>
         <div className="mt-6 flex gap-3">
           <button className="btn btn-ghost min-w-[110px]" onClick={onAdd}>
@@ -391,7 +487,108 @@ function RestView({
             Next {upcoming}/{of}
           </p>
           <p className="truncate text-[17px] font-semibold">{next.ex.name}</p>
-          <p className="text-muted text-[14px]">{repLabel(next)}</p>
+          <p className="text-muted text-[14px]">
+            {half ? `${SIDE_LABEL[half]} · ${next.secs ? `${next.secs}s` : `${next.reps}×`}` : repLabel(next)}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** the whole session at a glance: every move, side, switch and rest, with where you are */
+function Overview({
+  steps,
+  idx,
+  hiit,
+  speed,
+  onClose,
+  onJump,
+}: {
+  steps: Step[];
+  idx: number;
+  hiit: boolean;
+  speed: number;
+  onClose: () => void;
+  onJump: (i: number) => void;
+}) {
+  const curRef = useRef<HTMLDivElement>(null);
+  useEffect(() => curRef.current?.scrollIntoView({ block: "center" }), []);
+  const leftMin = estimate(steps.slice(Math.max(0, idx)), speed, idx < 0).minutes;
+  // heading shown above the first move of each group
+  const headers = steps.map((st, i) => {
+    if (st.kind !== "work") return null;
+    const g = groupOf(st, hiit);
+    const prev = steps.slice(0, i).findLast((x): x is WorkStep => x.kind === "work");
+    return prev && groupOf(prev, hiit) === g ? null : g;
+  });
+  return (
+    <div className="fixed inset-0 z-50 flex items-end bg-black/25" onClick={onClose}>
+      <div
+        className="glass-strong rise mx-auto flex max-h-[85dvh] w-full max-w-[480px] flex-col rounded-t-[28px]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-5 pt-3">
+          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[rgba(60,60,67,.2)]" />
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[20px] font-bold">Workout overview</p>
+              <p className="text-muted text-[13px]">~{leftMin} min left · tap a move to jump to it</p>
+            </div>
+            <button onClick={onClose} className="text-accent text-[16px] font-semibold">
+              Close
+            </button>
+          </div>
+        </div>
+        <div className="mt-1 overflow-y-auto px-4" style={{ paddingBottom: "calc(var(--safe-bottom) + 20px)" }}>
+          {steps.map((st, i) => {
+            const isCur = i === idx;
+            const done = i < idx;
+            if (st.kind === "rest") {
+              const what = st.sides ? "Switch sides" : st.switch ? "Switch to partner" : "Rest";
+              return (
+                <div
+                  key={i}
+                  ref={isCur ? curRef : undefined}
+                  className={`ml-[22px] flex items-center gap-2 border-l-2 border-dashed py-1.5 pl-4 text-[12px] font-semibold ${
+                    isCur ? "text-accent border-[var(--color-accent)]" : "text-muted border-[rgba(60,60,67,.18)]"
+                  } ${done ? "opacity-50" : ""}`}
+                >
+                  <span className={st.switch || st.sides ? "" : "text-[#1f9d47]"}>{what}</span>
+                  <span className="tabular-nums">{st.secs}s</span>
+                  {isCur && <span>· now</span>}
+                </div>
+              );
+            }
+            const group = headers[i];
+            return (
+              <div key={i} ref={isCur ? curRef : undefined}>
+                {group && <p className={`section-label mt-4 mb-1 px-1 ${st.tag ? "text-accent" : ""}`}>{group}</p>}
+                <button
+                  onClick={() => onJump(i)}
+                  className={`tap flex w-full items-center gap-3 rounded-[14px] px-2 py-1.5 text-left ${isCur ? "bg-[rgba(10,132,255,.12)]" : ""} ${done ? "opacity-50" : ""}`}
+                >
+                  <span
+                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
+                      done ? "bg-good text-white" : isCur ? "bg-accent text-white" : "bg-[rgba(118,118,128,.14)]"
+                    }`}
+                  >
+                    {done ? <IconCheck size={14} strokeWidth={3} /> : (st.tag ?? "•")}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold">{st.item.ex.name}</span>
+                    <span className="text-muted block text-[12px]">
+                      {st.half && (
+                        <span className={`font-bold ${st.half === "left" ? "text-[#5e5ce6]" : "text-[#c77700]"}`}>{SIDE_LABEL[st.half]} · </span>
+                      )}
+                      {st.item.secs ? `${st.item.secs}s` : `${st.item.reps} reps`}
+                    </span>
+                  </span>
+                  {isCur && <span className="text-accent text-[12px] font-bold">NOW</span>}
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
