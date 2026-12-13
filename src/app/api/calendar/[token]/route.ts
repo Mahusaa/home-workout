@@ -3,6 +3,7 @@ import { db, schema } from "@/db";
 import { userFromToken } from "@/lib/calendar";
 import { WORKOUTS, type Level } from "@/data/program";
 import { buildSteps, estimate } from "@/lib/session";
+import { addDays, dayKey, TZ, wibDay } from "@/lib/time";
 
 const DAY = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -22,21 +23,22 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
 
   const now = new Date();
   const stamp = now.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//home-workout//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Workouts", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//home-workout//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Workouts", `X-WR-TIMEZONE:${TZ}`, "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H",
+    // WIB: UTC+7 all year, no daylight saving
+    "BEGIN:VTIMEZONE", `TZID:${TZ}`, "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0700", "TZOFFSETTO:+0700", "TZNAME:WIB", "END:STANDARD", "END:VTIMEZONE"];
 
   schedule.forEach((id, day) => {
     const w = WORKOUTS.find((x) => x.id === id);
     if (!w) return;
     const minutes = estimate(buildSteps(w, st.level ?? "beginner", st.hasDumbbells ?? true, st.rest ?? undefined, st.swaps)).minutes;
-    // first occurrence on/after today, floating local time (no timezone → "4 AM wherever you are")
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    d.setDate(d.getDate() + ((day - d.getDay() + 7) % 7));
-    const start = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(hh)}${pad(mm)}00`;
+    // first occurrence on/after today (WIB), at the reminder time in WIB
+    const first = addDays(now, (day - wibDay(now) + 7) % 7);
+    const start = `${dayKey(first).replace(/-/g, "")}T${pad(hh)}${pad(mm)}00`;
     lines.push(
       "BEGIN:VEVENT",
       `UID:${userId}-${DAY[day]}@home-workout`,
       `DTSTAMP:${stamp}`,
-      `DTSTART:${start}`,
+      `DTSTART;TZID=${TZ}:${start}`,
       `DURATION:PT${minutes}M`,
       `RRULE:FREQ=WEEKLY;BYDAY=${DAY[day]}`,
       `SUMMARY:${esc(`🏋️ ${w.title}`)}`,

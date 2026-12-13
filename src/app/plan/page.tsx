@@ -7,6 +7,7 @@ import { WorkoutRow } from "@/components/WorkoutCard";
 import { Header } from "@/components/ui";
 import { IconMoon } from "@/components/icons";
 import { Card } from "@/components/ui/card";
+import { wibDay } from "@/lib/time";
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -53,7 +54,7 @@ export default function Plan() {
           const w = workoutOn(settings, d);
           if (w)
             return (
-              <WorkoutRow key={d} w={w} label={WEEK[d]} done={done.has(w.id)} today={d === now.getDay()} />
+              <WorkoutRow key={d} w={w} label={WEEK[d]} done={done.has(w.id)} today={d === wibDay(now)} />
             );
           return (
             <Card key={d} className="flex items-center gap-3 p-3 opacity-80">

@@ -33,6 +33,8 @@ export const LEVELS: Record<Level, { label: string; sets: number; repMul: number
 };
 
 const t = (ex: string, secs = 30): Move => ({ ex, secs });
+/** countable warm-up move: reps instead of a timer */
+const r = (ex: string, reps: number, side?: boolean): Move => ({ ex, reps, ...(side ? { side } : {}) });
 
 export const WORKOUTS: Workout[] = [
   {
@@ -43,7 +45,7 @@ export const WORKOUTS: Workout[] = [
     equipment: "dumbbell",
     style: "strength",
     tint: "#0A84FF",
-    warmup: [t("arm-circles"), t("shoulder-circles"), t("dynamic-chest-stretch"), t("inchworm")],
+    warmup: [t("arm-circles"), t("shoulder-circles"), t("dynamic-chest-stretch"), r("inchworm", 5)],
     blocks: [2, 2, 2, 2],
     main: [
       // A: push + pull
@@ -69,7 +71,7 @@ export const WORKOUTS: Workout[] = [
     equipment: "none",
     style: "strength",
     tint: "#30B0C7",
-    warmup: [t("star-jump"), t("worlds-greatest-stretch"), t("standing-toe-touches")],
+    warmup: [r("star-jump", 25), r("worlds-greatest-stretch", 3, true), r("standing-toe-touches", 10)],
     blocks: [2, 2, 2, 1],
     main: [
       // A: quads + glutes
@@ -93,7 +95,7 @@ export const WORKOUTS: Workout[] = [
     equipment: "dumbbell",
     style: "strength",
     tint: "#5E5CE6",
-    warmup: [t("arm-circles"), t("dynamic-chest-stretch"), t("inchworm")],
+    warmup: [t("arm-circles"), t("dynamic-chest-stretch"), r("inchworm", 5)],
     blocks: [2, 2, 2, 2],
     main: [
       // A: chest + biceps
@@ -119,7 +121,7 @@ export const WORKOUTS: Workout[] = [
     equipment: "dumbbell",
     style: "strength",
     tint: "#FF9F0A",
-    warmup: [t("worlds-greatest-stretch"), t("standing-toe-touches"), t("cat-stretch")],
+    warmup: [r("worlds-greatest-stretch", 3, true), r("standing-toe-touches", 10), t("cat-stretch")],
     blocks: [2, 2, 2, 2],
     main: [
       // A: legs + upper back
@@ -130,7 +132,7 @@ export const WORKOUTS: Workout[] = [
       { ex: "bent-arm-dumbbell-pullover", reps: 12, swap: { ex: "inverted-row", reps: 10 } },
       // C
       { ex: "split-squat-with-dumbbells", reps: 10, side: true, swap: { ex: "bodyweight-walking-lunge", reps: 12, side: true } },
-      { ex: "standing-dumbbell-calf-raise", reps: 15, swap: { ex: "star-jump", secs: 30 } },
+      { ex: "standing-dumbbell-calf-raise", reps: 15, swap: { ex: "star-jump", reps: 25 } },
       // D: legs + forearms
       { ex: "dumbbell-step-ups", reps: 10, side: true, swap: { ex: "step-up-with-knee-raise", reps: 12, side: true } },
       { ex: "reverse-curl", reps: 12, swap: { ex: "inverted-row", reps: 10 } },
@@ -145,18 +147,19 @@ export const WORKOUTS: Workout[] = [
     equipment: "none",
     style: "hiit",
     tint: "#FF375F",
-    warmup: [t("fast-skipping"), t("arm-circles"), t("worlds-greatest-stretch")],
+    warmup: [t("fast-skipping"), t("arm-circles"), r("worlds-greatest-stretch", 3, true)],
     main: [
-      { ex: "freehand-jump-squat", secs: 30 },
-      { ex: "mountain-climbers", secs: 30 },
-      { ex: "split-jump", secs: 30 },
-      { ex: "star-jump", secs: 30 },
-      { ex: "spider-crawl", secs: 30 },
-      { ex: "crunches", secs: 30 },
-      { ex: "air-bike", secs: 30 },
-      { ex: "reverse-crunch", secs: 30 },
-      { ex: "russian-twist", secs: 30 },
-      { ex: "flutter-kicks", secs: 30 },
+      // countable moves are reps (alternating moves count both sides); ~30s each at normal pace
+      { ex: "freehand-jump-squat", reps: 15 },
+      { ex: "mountain-climbers", reps: 30 },
+      { ex: "split-jump", reps: 20 },
+      { ex: "star-jump", reps: 25 },
+      { ex: "spider-crawl", reps: 8 },
+      { ex: "crunches", reps: 12 },
+      { ex: "air-bike", reps: 20 },
+      { ex: "reverse-crunch", reps: 12 },
+      { ex: "russian-twist", reps: 20 },
+      { ex: "flutter-kicks", reps: 30 },
     ],
     cooldown: [t("childs-pose"), t("cat-stretch"), t("hamstring-stretch")],
   },

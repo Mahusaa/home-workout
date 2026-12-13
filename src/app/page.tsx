@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { REST_PHOTO, WEEK, WORKOUTS } from "@/data/program";
-import { dayKey, daysOf, startOfWeek, streakDays, useHydrated, useStore, weekSessions, workoutOn } from "@/lib/store";
+import { daysOf, streakDays, useHydrated, useStore, weekSessions, workoutOn } from "@/lib/store";
+import { addDays, dayKey, formatDate, startOfWeek, wibDate, wibDay, wibHours } from "@/lib/time";
 import { HeroWorkout, WorkoutRow } from "@/components/WorkoutCard";
 import { Ring } from "@/components/ui";
 import { IconFlame, IconMoon } from "@/components/icons";
@@ -23,7 +24,7 @@ export default function Today() {
   if (!ready) return <main className="pb-tabbar min-h-dvh" />;
 
   const now = new Date();
-  const today = workoutOn(settings, now.getDay());
+  const today = workoutOn(settings, wibDay(now));
   const week = weekSessions(history, now);
   const doneIds = new Set(week.map((s) => s.workout));
   const doneToday = history.some((h) => dayKey(new Date(h.date)) === dayKey(now));
@@ -32,13 +33,12 @@ export default function Today() {
   const totalKcal = week.reduce((a, s) => a + s.kcal, 0);
 
   // next workout after today
-  const next = [1, 2, 3, 4, 5, 6, 7].map((i) => workoutOn(settings, (now.getDay() + i) % 7)).find(Boolean);
+  const next = [1, 2, 3, 4, 5, 6, 7].map((i) => workoutOn(settings, (wibDay(now) + i) % 7)).find(Boolean);
 
   const monday = startOfWeek(now);
   const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(d.getDate() + i);
-    const w = workoutOn(settings, d.getDay());
+    const d = addDays(monday, i);
+    const w = workoutOn(settings, wibDay(d));
     const did = history.some((h) => dayKey(new Date(h.date)) === dayKey(d));
     return { d, w, did, isToday: dayKey(d) === dayKey(now) };
   });
@@ -47,10 +47,10 @@ export default function Today() {
     <main className="pb-tabbar">
       <header className="pt-safe px-5 pb-2">
         <p className="section-label">
-          {now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+          {formatDate(now, { weekday: "long", month: "long", day: "numeric" })}
         </p>
         <h1 className="large-title">
-          {greeting(now.getHours())}
+          {greeting(wibHours(now))}
           {ready && settings.name ? `, ${settings.name}` : ""}
         </h1>
       </header>
@@ -61,7 +61,7 @@ export default function Today() {
           {days.map(({ d, w, did, isToday }) => (
             <div key={d.toISOString()} className="flex w-10 flex-col items-center gap-1.5">
               <span className={`text-[11px] font-semibold ${isToday ? "text-accent" : "text-muted"}`}>
-                {WEEK[d.getDay()].charAt(0)}
+                {WEEK[wibDay(d)].charAt(0)}
               </span>
               <span
                 className={`grid h-9 w-9 place-items-center rounded-full text-[15px] font-semibold ${
@@ -74,7 +74,7 @@ export default function Today() {
                         : "text-muted"
                 }`}
               >
-                {d.getDate()}
+                {wibDate(d)}
               </span>
               <span className="h-1 w-1 rounded-full" style={{ background: w ? w.tint : "transparent" }} />
             </div>
@@ -154,7 +154,7 @@ export default function Today() {
                 w={w}
                 label={WEEK[days[0]]}
                 done={ready && doneIds.has(w.id)}
-                today={days.includes(now.getDay())}
+                today={days.includes(wibDay(now))}
               />
             ))}
         </div>

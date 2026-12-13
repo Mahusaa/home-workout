@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { WORKOUTS, type Level, type Workout } from "@/data/program";
+import { addDays, dayKey, startOfWeek, wibDay } from "./time";
 
 export type Settings = {
   level: Level;
@@ -224,18 +225,9 @@ export function useHydrated() {
   );
 }
 
-// ---- date helpers -------------------------------------------------------
+// ---- date helpers (WIB, see lib/time.ts) ---------------------------------
 
-export const dayKey = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-export function startOfWeek(d = new Date()) {
-  const x = new Date(d);
-  const diff = (x.getDay() + 6) % 7; // Monday start
-  x.setHours(0, 0, 0, 0);
-  x.setDate(x.getDate() - diff);
-  return x;
-}
+export { dayKey, startOfWeek } from "./time";
 
 export function weekSessions(history: Session[], ref = new Date()) {
   const start = startOfWeek(ref).getTime();
@@ -249,15 +241,16 @@ export function weekSessions(history: Session[], ref = new Date()) {
 export function streakDays(history: Session[], settings?: Pick<Settings, "schedule">) {
   const days = new Set(history.map((h) => dayKey(new Date(h.date))));
   let n = 0;
-  const d = new Date();
-  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  let d = new Date();
+  if (!days.has(dayKey(d))) d = addDays(d, -1);
   // count back; planned rest days do not break the streak
   for (let i = 0; i < 400; i++) {
     const k = dayKey(d);
-    const rest = settings ? !workoutOn(settings, d.getDay()) : d.getDay() === 0 || d.getDay() === 3;
+    const wd = wibDay(d);
+    const rest = settings ? !workoutOn(settings, wd) : wd === 0 || wd === 3;
     if (days.has(k)) n++;
     else if (!rest) break;
-    d.setDate(d.getDate() - 1);
+    d = addDays(d, -1);
   }
   return n;
 }
