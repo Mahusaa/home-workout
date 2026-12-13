@@ -8,9 +8,9 @@ import { buildSteps, estimate, kcal, repLabel, repSecs, SIDE_LABEL, type Item, t
 import { VideoButton } from "@/components/VideoSheet";
 import Figure from "@/components/Figure";
 import { addSession, updateSettings, useHydrated, useStore, type Settings } from "@/lib/store";
-import { beep, buzz, cheer, go, say, tick, unlockAudio } from "@/lib/feedback";
+import { beep, buzz, cheer, go, hush, say, tick, unlockAudio } from "@/lib/feedback";
 import { Ring } from "@/components/ui";
-import { IconCheck, IconClose, IconFlame, IconClock, IconInfo, IconList, IconNext, IconPause, IconPlay, IconPrev } from "@/components/icons";
+import { IconCheck, IconClose, IconFlame, IconClock, IconInfo, IconList, IconMute, IconNext, IconPause, IconPlay, IconPrev, IconSound } from "@/components/icons";
 
 const READY_SECS = 10;
 /** beat before the rep counter starts, so you can get into position */
@@ -270,6 +270,17 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
           <div className="bg-accent h-full rounded-full transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
         </div>
         <span className="text-muted w-11 text-right text-[13px] font-semibold tabular-nums">{fmt(elapsed)}</span>
+        <button
+          aria-label={settings.sound ? "Mute" : "Unmute"}
+          className="glass-strong tap grid h-10 w-10 shrink-0 place-items-center rounded-full"
+          onClick={() => {
+            unlockAudio();
+            if (settings.sound) hush();
+            updateSettings({ sound: !settings.sound });
+          }}
+        >
+          {settings.sound ? <IconSound size={18} /> : <IconMute size={18} className="text-[#ff3b30]" />}
+        </button>
         <button
           aria-label="Workout overview"
           className="glass-strong tap grid h-10 w-10 shrink-0 place-items-center rounded-full"
