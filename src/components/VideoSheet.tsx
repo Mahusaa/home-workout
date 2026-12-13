@@ -4,42 +4,44 @@ import { useState } from "react";
 import { VIDEOS } from "@/data/videos";
 import { youtube } from "@/data/exercises";
 import { IconYoutube } from "./icons";
+import { Button } from "@/components/ui/button";
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 
 /** in-app YouTube player sheet with a fixed demo video per exercise: you never leave the app */
-export function VideoSheet({ exId, name, onClose }: { exId: string; name: string; onClose: () => void }) {
+export function VideoSheet({ exId, name, open = true, onClose }: { exId: string; name: string; open?: boolean; onClose: () => void }) {
   const v = VIDEOS[exId];
   return (
-    <div className="fixed inset-0 z-[60] flex items-end bg-black/40" onClick={onClose}>
-      <div
-        className="glass-strong rise mx-auto w-full max-w-[480px] rounded-t-[28px] p-4"
-        style={{ paddingBottom: "calc(var(--safe-bottom) + 16px)" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[rgba(60,60,67,.2)]" />
-        <div className="mb-3 flex items-center gap-2">
+    <Drawer open={open} onOpenChange={(o) => !o && onClose()}>
+      <DrawerContent className="z-[60]">
+        <DrawerHeader className="flex-row items-center gap-2">
           <IconYoutube size={22} />
-          <p className="flex-1 truncate text-[17px] font-semibold">{name}</p>
-          <button onClick={onClose} className="text-accent text-[16px] font-semibold">
-            Done
-          </button>
+          <DrawerTitle className="flex-1 truncate text-[17px]">{name}</DrawerTitle>
+          <DrawerDescription className="sr-only">Demo video for {name}</DrawerDescription>
+          <DrawerClose asChild>
+            <Button variant="ghost" size="sm" className="text-primary">
+              Done
+            </Button>
+          </DrawerClose>
+        </DrawerHeader>
+        <div className="px-4" style={{ paddingBottom: "calc(var(--safe-bottom) + 16px)" }}>
+          <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
+            {v ? (
+              <iframe
+                className="absolute inset-0 h-full w-full"
+                src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`}
+                title={v.title}
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+              />
+            ) : (
+              <a href={youtube(name)} target="_blank" rel="noopener noreferrer" className="absolute inset-0 grid place-items-center text-[15px] text-white">
+                Search on YouTube
+              </a>
+            )}
+          </div>
         </div>
-        <div className="relative aspect-video w-full overflow-hidden rounded-[16px] bg-black">
-          {v ? (
-            <iframe
-              className="absolute inset-0 h-full w-full"
-              src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`}
-              title={v.title}
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-            />
-          ) : (
-            <a href={youtube(name)} target="_blank" rel="noopener noreferrer" className="absolute inset-0 grid place-items-center text-[15px] text-white">
-              Search on YouTube
-            </a>
-          )}
-        </div>
-      </div>
-    </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
@@ -48,9 +50,9 @@ export function VideoButton({ exId, name, className = "" }: { exId: string; name
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`btn btn-ghost whitespace-nowrap ${className}`}>
+      <Button type="button" variant="outline" size="lg" onClick={() => setOpen(true)} className={className}>
         <IconYoutube size={22} /> Watch video
-      </button>
+      </Button>
       {open && <VideoSheet exId={exId} name={name} onClose={() => setOpen(false)} />}
     </>
   );

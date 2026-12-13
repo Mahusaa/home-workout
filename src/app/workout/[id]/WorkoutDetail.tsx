@@ -6,8 +6,16 @@ import { useState } from "react";
 import { alternativesFor, buildSteps, estimate, getExercise, kcal, mainBlocks, repLabel, resolveWorkout, restFor, roundsFor, setsLabel, slotKey, SWITCH_SECS, TIMING, type Item } from "@/lib/session";
 import Figure from "@/components/Figure";
 import { daysOf, updateSettings, useStore } from "@/lib/store";
-import { BackLink, EquipBadge, Segmented, Toggle } from "@/components/ui";
+import { BackLink, EquipBadge } from "@/components/ui";
 import { IconBack, IconClock, IconFlame, IconPlay, IconSwap } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cardClass } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 
 function Row({ item, n, sets, tag, onChange }: { item: Item; n: number | string; sets?: number; tag?: boolean; onChange?: () => void }) {
   return (
@@ -33,9 +41,9 @@ function Row({ item, n, sets, tag, onChange }: { item: Item; n: number | string;
       </div>
     </Link>
     {onChange && (
-      <button onClick={onChange} className="tap text-accent shrink-0 rounded-full bg-[rgba(10,132,255,.1)] px-3 py-1.5 text-[13px] font-semibold">
+      <Button variant="secondary" size="sm" onClick={onChange} className="text-primary rounded-full">
         Change
-      </button>
+      </Button>
     )}
     </div>
   );
@@ -46,24 +54,24 @@ function ChangeSheet({ current, original, hasDumbbells, onPick, onClose }: { cur
   const orig = getExercise(original);
   const list = alternativesFor(orig, hasDumbbells).filter((e) => e.id !== current.ex.id);
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/25" onClick={onClose}>
-      <div
-        className="glass-strong rise mx-auto max-h-[80dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] p-5"
-        style={{ paddingBottom: "calc(var(--safe-bottom) + 20px)" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[rgba(60,60,67,.2)]" />
-        <div className="mb-1 flex items-center justify-between">
-          <p className="text-[20px] font-bold">Change exercise</p>
-          <button onClick={onClose} className="text-accent text-[16px] font-semibold">
-            Cancel
-          </button>
-        </div>
-        <p className="text-muted mb-3 text-[13px]">
-          Instead of {current.ex.name} · same muscles · {current.secs ? `${current.secs}s` : `${current.reps} reps`}
-        </p>
+    <Drawer open onOpenChange={(o) => !o && onClose()}>
+      <DrawerContent>
+        <DrawerHeader>
+          <div className="flex items-center justify-between">
+            <DrawerTitle>Change exercise</DrawerTitle>
+            <DrawerClose asChild>
+              <Button variant="ghost" size="sm" className="text-primary">
+                Cancel
+              </Button>
+            </DrawerClose>
+          </div>
+          <DrawerDescription>
+            Instead of {current.ex.name} · same muscles · {current.secs ? `${current.secs}s` : `${current.reps} reps`}
+          </DrawerDescription>
+        </DrawerHeader>
+        <div className="overflow-y-auto px-5" style={{ paddingBottom: "calc(var(--safe-bottom) + 20px)" }}>
         {current.custom && (
-          <button onClick={() => onPick(null)} className="glass tap mb-3 flex w-full items-center gap-3 p-2.5 text-left">
+          <button onClick={() => onPick(null)} className={cn(cardClass, "tap mb-3 flex w-full items-center gap-3 p-2.5 text-left")}>
             <Figure id={orig.id} className="h-[52px] w-[78px] shrink-0 overflow-hidden rounded-[12px]" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-semibold">{orig.name}</p>
@@ -71,7 +79,7 @@ function ChangeSheet({ current, original, hasDumbbells, onPick, onClose }: { cur
             </div>
           </button>
         )}
-        <div className="glass divide-y divide-[var(--color-line)] px-2.5">
+        <Card className="divide-y px-2.5">
           {list.map((e) => (
             <button key={e.id} onClick={() => onPick(e.id)} className="tap flex w-full items-center gap-3 py-2.5 text-left">
               <Figure id={e.id} className="h-[52px] w-[78px] shrink-0 overflow-hidden rounded-[12px]" />
@@ -84,9 +92,10 @@ function ChangeSheet({ current, original, hasDumbbells, onPick, onClose }: { cur
             </button>
           ))}
           {list.length === 0 && <p className="text-muted py-4 text-center text-[14px]">No alternatives for this one</p>}
+        </Card>
         </div>
-      </div>
-    </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
@@ -105,7 +114,7 @@ function Section({ label, hint, children }: { label: string; hint?: string; chil
     <section className="mt-5 px-5">
       <p className="section-label mb-1.5 px-1">{label}</p>
       {hint && <p className="text-muted mb-2 px-1 text-[13px]">{hint}</p>}
-      <div className="glass divide-y divide-[var(--color-line)] px-3">{children}</div>
+      <Card className="divide-y px-3">{children}</Card>
     </section>
   );
 }
@@ -141,16 +150,13 @@ export default function WorkoutDetail({ id }: { id: string }) {
         </div>
         <div
           className="pointer-events-none absolute inset-0"
-          style={{ background: "linear-gradient(180deg, rgba(244,245,250,0) 55%, #f4f5fa 100%)" }}
+          style={{ background: "linear-gradient(180deg, rgba(255,255,255,0) 55%, #ffffff 100%)" }}
         />
-        <BackLink
-          href="/plan"
-          aria-label="Back"
-          className="glass-strong tap absolute grid h-10 w-10 place-items-center rounded-full"
-          style={{ top: "calc(var(--safe-top) + 12px)", left: 16 }}
-        >
-          <IconBack size={20} />
-        </BackLink>
+        <Button asChild variant="outline" size="icon" className="absolute rounded-full bg-white/90 backdrop-blur" style={{ top: "calc(var(--safe-top) + 12px)", left: 16 }}>
+          <BackLink href="/plan" aria-label="Back">
+            <IconBack size={20} />
+          </BackLink>
+        </Button>
       </div>
 
       <section className="relative -mt-2 px-5">
@@ -159,38 +165,42 @@ export default function WorkoutDetail({ id }: { id: string }) {
         <p className="text-muted mt-1 text-[15px]">{w.focus}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <EquipBadge eq={eq} swapped={eq !== w.equipment} />
-          <span className="pill">
+          <Badge variant="secondary">
             <IconClock size={13} /> ~{minutes} min total
-          </span>
-          <span className="pill">
+          </Badge>
+          <Badge variant="secondary">
             <IconFlame size={13} /> ~{kcal(minutes, w.style, settings.bodyKg)} kcal
-          </span>
-          <span className="pill">{w.style === "hiit" ? `${rounds} rounds` : w.blocks ? `Supersets · ${rounds} rounds` : `${rounds} sets`}</span>
+          </Badge>
+          <Badge variant="secondary">{w.style === "hiit" ? `${rounds} rounds` : w.blocks ? `Supersets · ${rounds} rounds` : `${rounds} sets`}</Badge>
         </div>
       </section>
 
       {/* quick settings */}
       <section className="mt-5 px-5">
-        <div className="glass flex flex-col gap-3 p-4">
-          <Segmented<Level>
-            value={settings.level}
-            onChange={(level) => updateSettings({ level })}
-            options={(Object.keys(LEVELS) as Level[]).map((k) => ({ value: k, label: LEVELS[k].label }))}
-          />
+        <Card className="flex flex-col gap-3 p-4">
+          <Tabs value={settings.level} onValueChange={(v) => updateSettings({ level: v as Level })}>
+  <TabsList className="w-full">
+    {(Object.keys(LEVELS) as Level[]).map((k) => (
+      <TabsTrigger key={k} value={k}>
+        {LEVELS[k].label}
+      </TabsTrigger>
+    ))}
+  </TabsList>
+</Tabs>
           {w.equipment === "dumbbell" && (
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[15px] font-semibold">I have dumbbells</p>
                 <p className="text-muted text-[12px]">Off = bodyweight swaps for every dumbbell move</p>
               </div>
-              <Toggle
-                label="I have dumbbells"
-                on={settings.hasDumbbells}
-                onChange={(hasDumbbells) => updateSettings({ hasDumbbells })}
+              <Switch
+                aria-label="I have dumbbells"
+                checked={settings.hasDumbbells}
+                onCheckedChange={(hasDumbbells) => updateSettings({ hasDumbbells })}
               />
             </div>
           )}
-        </div>
+        </Card>
       </section>
 
       {/* list */}
@@ -217,7 +227,7 @@ export default function WorkoutDetail({ id }: { id: string }) {
           )}
           <div className="flex flex-col gap-3">
             {mainBlocks(w, settings.level, settings.hasDumbbells, swaps).map((b, bi) => (
-              <div key={bi} className="glass px-3 pt-2">
+              <Card key={bi} className="px-3 pt-2">
                 {b.label && (
                   <div className="flex items-center justify-between px-1 pt-1">
                     <p className="text-accent text-[13px] font-bold tracking-wide uppercase">{b.label}</p>
@@ -237,7 +247,7 @@ export default function WorkoutDetail({ id }: { id: string }) {
                   )}
                   <Gap text={`Rest ${rest}s after ${b.label ? "each round" : "each set"}`} rest />
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         </section>
@@ -262,11 +272,13 @@ export default function WorkoutDetail({ id }: { id: string }) {
       {/* sticky start */}
       <div
         className="fixed inset-x-0 z-30 mx-auto w-full max-w-[480px] px-5"
-        style={{ bottom: "calc(var(--safe-bottom) + 88px)" }}
+        style={{ bottom: "calc(var(--safe-bottom) + 72px)" }}
       >
-        <Link href={`/workout/${w.id}/play`} className="btn btn-primary w-full">
-          <IconPlay size={18} /> Start workout
-        </Link>
+        <Button asChild size="xl" className="w-full">
+          <Link href={`/workout/${w.id}/play`}>
+            <IconPlay size={18} /> Start workout
+          </Link>
+        </Button>
       </div>
       <div className="h-20" />
     </main>

@@ -6,6 +6,7 @@ import { useHydrated, useStore, weekSessions, workoutOn } from "@/lib/store";
 import { WorkoutRow } from "@/components/WorkoutCard";
 import { Header } from "@/components/ui";
 import { IconMoon } from "@/components/icons";
+import { Card } from "@/components/ui/card";
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -31,7 +32,7 @@ export default function Plan() {
       />
 
       <section className="px-5">
-        <div className="glass grid grid-cols-3 divide-x divide-[var(--color-line)] py-3 text-center">
+        <Card className="grid grid-cols-3 divide-x divide-[var(--color-line)] py-3 text-center">
           <div>
             <p className="text-[20px] font-bold">{L.label}</p>
             <p className="text-muted text-[12px]">Level</p>
@@ -44,7 +45,7 @@ export default function Plan() {
             <p className="text-[20px] font-bold">{settings.rest ?? L.rest}s</p>
             <p className="text-muted text-[12px]">Rest</p>
           </div>
-        </div>
+        </Card>
       </section>
 
       <section className="mt-5 flex flex-col gap-2.5 px-5">
@@ -55,7 +56,7 @@ export default function Plan() {
               <WorkoutRow key={d} w={w} label={WEEK[d]} done={done.has(w.id)} today={d === now.getDay()} />
             );
           return (
-            <div key={d} className="glass flex items-center gap-3 p-3 opacity-80">
+            <Card key={d} className="flex items-center gap-3 p-3 opacity-80">
               <div className="grid h-14 w-14 place-items-center rounded-[16px] bg-[rgba(118,118,128,.12)] text-[13px] font-bold text-ink-2">
                 {WEEK[d]}
               </div>
@@ -64,17 +65,17 @@ export default function Plan() {
                 <p className="text-muted text-[13px]">Light walk or stretching</p>
               </div>
               <IconMoon size={20} className="text-muted" />
-            </div>
+            </Card>
           );
         })}
       </section>
 
       <section className="mt-6 px-5">
-        <div className="glass p-4 text-[14px] leading-relaxed text-ink-2">
+        <Card className="p-4 text-[14px] leading-relaxed text-ink-2">
           <p className="mb-1 font-semibold text-ink">How the week works</p>
           Three dumbbell days (Mon, Thu, Fri) and two no-equipment days (Tue, Sat). Each muscle gets trained about
           twice a week. No dumbbells? Turn them off in Settings and every dumbbell move gets a bodyweight swap.
-        </div>
+        </Card>
       </section>
     </main>
   );

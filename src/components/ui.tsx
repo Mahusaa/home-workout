@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { IconBack, IconBody, IconDumbbell } from "./icons";
 import type { Equipment } from "@/data/program";
+import { Badge } from "@/components/ui/badge";
 
 /** pages visited inside the app this session (kept by AppBoot) */
 export const navDepth = () => (typeof window === "undefined" ? 0 : Number(sessionStorage.getItem("hw-nav") ?? 0));
@@ -46,14 +47,14 @@ export function Header({ title, kicker, back, right }: { title: string; kicker?:
 export function EquipBadge({ eq, swapped }: { eq: Equipment; swapped?: boolean }) {
   if (eq === "dumbbell")
     return (
-      <span className="pill" style={{ background: "rgba(10,132,255,.12)", color: "#0a6cd6" }}>
+      <Badge variant="blue">
         <IconDumbbell size={13} strokeWidth={2.4} /> Dumbbell
-      </span>
+      </Badge>
     );
   return (
-    <span className="pill" style={{ background: "rgba(48,209,88,.14)", color: "#1f9d47" }}>
+    <Badge variant="green">
       <IconBody size={13} strokeWidth={2.4} /> {swapped ? "No-dumbbell swap" : "No equipment"}
-    </span>
+    </Badge>
   );
 }
 
@@ -91,51 +92,6 @@ export function Ring({
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center">{children}</div>
-    </div>
-  );
-}
-
-export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={() => onChange(!on)}
-      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${on ? "bg-good" : "bg-[rgba(120,120,128,.22)]"}`}
-    >
-      <span
-        className="absolute top-[2px] left-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,.15)] transition-transform"
-        style={{ transform: on ? "translateX(20px)" : "none" }}
-      />
-    </button>
-  );
-}
-
-export function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-}: {
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="flex rounded-[12px] bg-[rgba(118,118,128,.12)] p-[3px]">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          onClick={() => onChange(o.value)}
-          className={`flex-1 rounded-[9px] px-2 py-1.5 text-[13px] font-semibold transition-all ${
-            value === o.value ? "bg-white text-ink shadow-[0_3px_8px_rgba(0,0,0,.08)]" : "text-ink-2"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
     </div>
   );
 }

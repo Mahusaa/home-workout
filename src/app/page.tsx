@@ -6,6 +6,8 @@ import { dayKey, daysOf, startOfWeek, streakDays, useHydrated, useStore, weekSes
 import { HeroWorkout, WorkoutRow } from "@/components/WorkoutCard";
 import { Ring } from "@/components/ui";
 import { IconFlame, IconMoon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 function greeting(h: number) {
   if (h < 11) return "Good morning";
@@ -55,7 +57,7 @@ export default function Today() {
 
       {/* week strip */}
       <section className="px-5">
-        <div className="glass flex justify-between px-3 py-3">
+        <Card className="flex justify-between px-3 py-3">
           {days.map(({ d, w, did, isToday }) => (
             <div key={d.toISOString()} className="flex w-10 flex-col items-center gap-1.5">
               <span className={`text-[11px] font-semibold ${isToday ? "text-accent" : "text-muted"}`}>
@@ -77,7 +79,7 @@ export default function Today() {
               <span className="h-1 w-1 rounded-full" style={{ background: w ? w.tint : "transparent" }} />
             </div>
           ))}
-        </div>
+        </Card>
       </section>
 
       {/* today */}
@@ -86,7 +88,7 @@ export default function Today() {
         {today ? (
           <HeroWorkout w={today} done={ready && doneToday} />
         ) : (
-          <div className="glass rise overflow-hidden">
+          <Card className="rise overflow-hidden">
             <div className="relative aspect-[2/1] w-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={REST_PHOTO} alt="" className="h-full w-full object-cover" width={1000} height={667} />
@@ -103,18 +105,18 @@ export default function Today() {
               </div>
             </div>
             {next && (
-              <Link href={`/workout/${next.id}`} className="btn btn-ghost mt-4 w-full">
-                Do {next.title} anyway
-              </Link>
+              <Button asChild variant="outline" size="lg" className="mt-4 w-full">
+                <Link href={`/workout/${next.id}`}>Do {next.title} anyway</Link>
+              </Button>
             )}
             </div>
-          </div>
+          </Card>
         )}
       </section>
 
       {/* stats */}
       <section className="mt-6 grid grid-cols-2 gap-3 px-5">
-        <div className="glass flex items-center gap-3 p-3.5">
+        <Card className="flex items-center gap-3 p-3.5">
           <Ring value={(ready ? doneIds.size : 0) / 5} size={52} stroke={6}>
             <span className="text-[15px] font-bold">{ready ? doneIds.size : 0}/5</span>
           </Ring>
@@ -122,8 +124,8 @@ export default function Today() {
             <p className="text-[15px] font-semibold whitespace-nowrap">This week</p>
             <p className="text-muted text-[13px]">{ready ? totalMin : 0} min</p>
           </div>
-        </div>
-        <div className="glass flex items-center gap-3 p-3.5">
+        </Card>
+        <Card className="flex items-center gap-3 p-3.5">
           <div className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-[rgba(255,159,10,.14)] text-[#ff9f0a]">
             <IconFlame size={28} />
           </div>
@@ -131,7 +133,7 @@ export default function Today() {
             <p className="text-[15px] font-semibold whitespace-nowrap">{ready ? streak : 0}-day streak</p>
             <p className="text-muted text-[13px]">{ready ? totalKcal : 0} kcal</p>
           </div>
-        </div>
+        </Card>
       </section>
 
       {/* this week list */}

@@ -5,6 +5,11 @@ import { WORKOUTS } from "@/data/program";
 import { EquipBadge, Header } from "@/components/ui";
 import Figure from "@/components/Figure";
 import { IconCheck } from "@/components/icons";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cardClass } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 export function generateStaticParams() {
   return EXERCISES.map((e) => ({ id: e.id }));
@@ -23,20 +28,20 @@ export default async function Page(props: PageProps<"/library/[id]">) {
     <main className="pb-tabbar">
       <Header title={e.name} back="/library" />
       <div className="px-5">
-        <div className="glass overflow-hidden p-0">
+        <Card className="overflow-hidden p-0">
           <Figure id={e.id} className="aspect-[3/2] w-full" />
-        </div>
+        </Card>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {e.kind === "stretch" ? <span className="pill">Stretch</span> : <EquipBadge eq={e.equipment} />}
+          {e.kind === "stretch" ? <Badge variant="secondary">Stretch</Badge> : <EquipBadge eq={e.equipment} />}
           {e.muscles.map((m) => (
-            <span key={m} className="pill" style={{ background: "rgba(255,159,10,.14)", color: "#c77700" }}>
+            <Badge key={m} variant="orange">
               {m}
-            </span>
+            </Badge>
           ))}
         </div>
 
-        <ul className="glass mt-4 flex flex-col gap-2.5 p-4">
+        <ul className={cn(cardClass, "mt-4 flex flex-col gap-2.5 p-4")}>
           {e.cues.map((c) => (
             <li key={c} className="flex items-center gap-2.5 text-[16px]">
               <span className="bg-good grid h-5 w-5 shrink-0 place-items-center rounded-full text-white">
@@ -53,9 +58,9 @@ export default async function Page(props: PageProps<"/library/[id]">) {
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="section-label mr-1">In your plan</span>
             {usedIn.map((w) => (
-              <a key={w.id} href={`/workout/${w.id}`} className="glass tap px-3 py-1.5 text-[13px] font-semibold">
-                {w.title}
-              </a>
+              <Button key={w.id} asChild variant="outline" size="sm" className="rounded-full">
+                <a href={`/workout/${w.id}`}>{w.title}</a>
+              </Button>
             ))}
           </div>
         )}

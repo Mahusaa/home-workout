@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import Figure from "@/components/Figure";
 import { signedIn } from "@/lib/store";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const DEMOS = ["star-jump", "bodyweight-squat", "pushups", "dumbbell-shoulder-press"];
 
@@ -47,17 +51,18 @@ export default function Login() {
   return (
     <main className="pt-safe pb-safe flex min-h-dvh flex-col px-5">
       <div className="rise mt-4 flex flex-col items-center text-center">
-        <div className="glass w-full overflow-hidden p-0">
+        <Card className="w-full overflow-hidden p-0">
           <Figure key={demo} id={demo} className="rise aspect-[3/2] w-full" />
-        </div>
+        </Card>
         <h1 className="large-title mt-6">Welcome back</h1>
         <p className="text-muted mt-1.5 text-[16px]">Sign in to keep your streak going.</p>
       </div>
 
-      <form onSubmit={submit} className="glass rise mt-6 flex flex-col gap-3 p-4" noValidate>
-        <div className="divide-y divide-[var(--color-line)] overflow-hidden rounded-[14px] bg-white/80">
-          <Field label="Username">
-            <input
+      <form onSubmit={submit} className="rise mt-6 flex flex-col gap-4" noValidate>
+        <div className="flex flex-col gap-3">
+          <Field label="Username" id="username">
+            <Input
+              id="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="text"
@@ -66,28 +71,33 @@ export default function Login() {
               autoCorrect="off"
               spellCheck={false}
               placeholder="username"
-              className="input"
+              className="h-12"
               required
             />
           </Field>
-          <Field label="Password">
-            <input
+          <Field label="Password" id="password">
+            <div className="relative">
+            <Input
+              id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               type={show ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Your password"
-              className="input"
+              className="h-12 pr-16"
               required
             />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => setShow((s) => !s)}
-              className="text-accent shrink-0 px-1 text-[14px] font-medium"
+              className="text-primary absolute top-1/2 right-1.5 -translate-y-1/2"
               aria-label={show ? "Hide password" : "Show password"}
             >
               {show ? "Hide" : "Show"}
-            </button>
+            </Button>
+            </div>
           </Field>
         </div>
 
@@ -97,9 +107,9 @@ export default function Login() {
           </p>
         )}
 
-        <button type="submit" className="btn btn-primary mt-1 w-full disabled:opacity-60" disabled={busy || !email || !password}>
+        <Button type="submit" size="xl" className="mt-1 w-full" disabled={busy || !email || !password}>
           {busy ? <Spinner /> : "Sign in"}
-        </button>
+        </Button>
       </form>
 
       <p className="text-muted mt-auto pt-6 text-center text-[12px]">Private app · your workouts sync across your devices.</p>
@@ -107,12 +117,12 @@ export default function Login() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {
   return (
-    <label className="flex min-h-[52px] items-center gap-3 px-3.5">
-      <span className="w-[76px] shrink-0 text-[15px] font-medium text-ink">{label}</span>
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
       {children}
-    </label>
+    </div>
   );
 }
 

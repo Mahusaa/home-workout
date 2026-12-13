@@ -16,7 +16,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#f2f2f7",
+  themeColor: "#ffffff",
   colorScheme: "light",
 };
 
@@ -24,11 +24,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
       <body className="min-h-dvh">
-        <div className="backdrop" aria-hidden>
-          <i />
-          <i />
-          <i />
-        </div>
         <div className="mx-auto min-h-dvh w-full max-w-[480px]">{children}</div>
         <TabBar />
         <SWRegister />

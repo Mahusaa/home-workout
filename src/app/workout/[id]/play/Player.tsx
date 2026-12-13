@@ -11,6 +11,11 @@ import { addSession, updateSettings, useHydrated, useStore, type Settings } from
 import { beep, buzz, cheer, go, hush, say, tick, unlockAudio } from "@/lib/feedback";
 import { Ring } from "@/components/ui";
 import { IconCheck, IconClose, IconFlame, IconClock, IconInfo, IconList, IconMute, IconNext, IconPause, IconPlay, IconPrev, IconSound } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 const READY_SECS = 10;
 /** beat before the rep counter starts, so you can get into position */
@@ -211,19 +216,19 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
           </div>
           <h1 className="large-title mt-6">Workout complete!</h1>
           <p className="text-muted mt-1 text-[17px]">{w.title}</p>
-          <div className="glass mt-8 grid w-full grid-cols-3 divide-x divide-[var(--color-line)] py-4">
+          <Card className="mt-8 grid w-full grid-cols-3 divide-x divide-[var(--color-line)] py-4">
             <Stat icon={<IconClock size={18} />} value={fmt(elapsed)} label="Time" />
             <Stat icon={<IconFlame size={18} />} value={`${burned}`} label="kcal" />
             <Stat icon={<IconCheck size={18} />} value={`${workSteps}`} label="Sets" />
-          </div>
+          </Card>
         </div>
         <div className="flex flex-col gap-3">
-          <button className="btn btn-primary w-full" onClick={() => router.push("/")}>
+          <Button size="xl" className="w-full" onClick={() => router.push("/")}>
             Done
-          </button>
-          <Link href="/plan" className="btn btn-ghost w-full">
-            View weekly plan
-          </Link>
+          </Button>
+          <Button asChild variant="outline" size="xl" className="w-full">
+            <Link href="/plan">View weekly plan</Link>
+          </Button>
         </div>
       </main>
     );
@@ -259,35 +264,27 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
     <main className="pt-safe pb-safe flex min-h-dvh flex-col" onPointerDown={unlockAudio}>
       {/* top bar */}
       <div className="flex items-center gap-3 px-4 pb-3">
-        <button
-          aria-label="Quit workout"
-          className="glass-strong tap grid h-10 w-10 shrink-0 place-items-center rounded-full"
-          onClick={() => setConfirmExit(true)}
-        >
+        <Button aria-label="Quit workout" variant="outline" size="icon" className="rounded-full" onClick={() => setConfirmExit(true)}>
           <IconClose size={18} />
-        </button>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgba(118,118,128,.16)]">
-          <div className="bg-accent h-full rounded-full transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
-        </div>
+        </Button>
+        <Progress value={progress * 100} className="h-1.5 flex-1" />
         <span className="text-muted w-11 text-right text-[13px] font-semibold tabular-nums">{fmt(elapsed)}</span>
-        <button
+        <Button
           aria-label={settings.sound ? "Mute" : "Unmute"}
-          className="glass-strong tap grid h-10 w-10 shrink-0 place-items-center rounded-full"
+          variant="outline"
+          size="icon"
+          className="rounded-full"
           onClick={() => {
             unlockAudio();
             if (settings.sound) hush();
             updateSettings({ sound: !settings.sound });
           }}
         >
-          {settings.sound ? <IconSound size={18} /> : <IconMute size={18} className="text-[#ff3b30]" />}
-        </button>
-        <button
-          aria-label="Workout overview"
-          className="glass-strong tap grid h-10 w-10 shrink-0 place-items-center rounded-full"
-          onClick={() => openSheet("overview")}
-        >
+          {settings.sound ? <IconSound size={18} /> : <IconMute size={18} className="text-destructive" />}
+        </Button>
+        <Button aria-label="Workout overview" variant="outline" size="icon" className="rounded-full" onClick={() => openSheet("overview")}>
           <IconList size={18} />
-        </button>
+        </Button>
       </div>
 
       {isRest ? (
@@ -306,18 +303,20 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
         <>
           {/* demo */}
           <div className="px-4">
-            <div className="glass relative overflow-hidden p-0">
-              <div className="aspect-[3/2] w-full overflow-hidden rounded-[22px] bg-white">
+            <Card className="relative overflow-hidden p-0">
+              <div className="aspect-[3/2] w-full overflow-hidden rounded-xl bg-white">
                 <Figure key={shown.ex.id} id={shown.ex.id} className="h-full w-full" speed={paused ? 0.0001 : 1} />
               </div>
-              <button
+              <Button
                 aria-label="How to do it"
+                variant="outline"
+                size="icon"
                 onClick={() => openSheet("howto")}
-                className="glass-strong tap absolute top-3 right-3 grid h-9 w-9 place-items-center rounded-full"
+                className="absolute top-3 right-3 size-9 rounded-full"
               >
                 <IconInfo size={18} />
-              </button>
-            </div>
+              </Button>
+            </Card>
           </div>
 
           <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
@@ -367,18 +366,18 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
           {/* controls */}
           <div className="px-5">
             {idx < 0 ? (
-              <button className="btn btn-primary w-full" onClick={next}>
-                Start now
-              </button>
+              <Button size="xl" className="w-full" onClick={next}>
+                <IconPlay size={20} /> Start now
+              </Button>
             ) : (
               <div className="flex items-center justify-between gap-4">
-                <button aria-label="Previous" className="btn btn-ghost h-14 w-14 p-0" onClick={prev} disabled={idx <= 0}>
+                <Button aria-label="Previous" variant="outline" size="icon-lg" className="rounded-2xl" onClick={prev} disabled={idx <= 0}>
                   <IconPrev size={22} />
-                </button>
+                </Button>
                 {left !== null || repStep ? (
-                  <button
+                  <Button
                     aria-label={paused ? "Resume" : "Pause"}
-                    className="btn btn-primary h-16 flex-1"
+                    size="xl" className="h-16 flex-1 rounded-2xl text-[18px]"
                     onClick={() => {
                       unlockAudio();
                       setPaused((p) => !p);
@@ -386,15 +385,15 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
                   >
                     {paused ? <IconPlay size={22} /> : <IconPause size={22} />}
                     {paused ? "Resume" : "Pause"}
-                  </button>
+                  </Button>
                 ) : (
-                  <button className="btn btn-primary h-16 flex-1" onClick={next}>
+                  <Button size="xl" className="h-16 flex-1 rounded-2xl text-[18px]" onClick={next}>
                     <IconCheck size={22} strokeWidth={2.6} /> Done
-                  </button>
+                  </Button>
                 )}
-                <button aria-label="Next" className="btn btn-ghost h-14 w-14 p-0" onClick={next}>
+                <Button aria-label="Next" variant="outline" size="icon-lg" className="rounded-2xl" onClick={next}>
                   <IconNext size={22} />
-                </button>
+                </Button>
               </div>
             )}
             <p className="text-muted mt-3 text-center text-[12px]">
@@ -418,22 +417,20 @@ function Run({ w, settings }: { w: Workout; settings: Settings }) {
           }}
         />
       )}
-      {confirmExit && (
-        <div className="fixed inset-0 z-50 grid place-items-end bg-black/25 p-4" onClick={() => setConfirmExit(false)}>
-          <div className="glass-strong rise mx-auto w-full max-w-[440px] rounded-[26px] p-5 text-center" onClick={(e) => e.stopPropagation()}>
-            <p className="text-[19px] font-bold">End workout?</p>
-            <p className="text-muted mt-1 text-[15px]">Your progress for this session won&apos;t be saved.</p>
-            <div className="mt-5 flex flex-col gap-2.5">
-              <button className="btn btn-primary w-full" onClick={() => setConfirmExit(false)}>
-                Keep going
-              </button>
-              <button className="btn btn-ghost w-full text-[#ff3b30]" onClick={() => router.push(`/workout/${w.id}`)}>
-                End workout
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AlertDialog open={confirmExit} onOpenChange={setConfirmExit}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>End workout?</AlertDialogTitle>
+            <AlertDialogDescription>Your progress for this session won&apos;t be saved.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-primary text-primary-foreground hover:bg-primary/90">Keep going</AlertDialogCancel>
+            <AlertDialogAction className="text-destructive bg-transparent hover:bg-secondary" onClick={() => router.push(`/workout/${w.id}`)}>
+              End workout
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }
@@ -478,18 +475,18 @@ function RestView({
         {label === "Switch sides" && half && <SideBadge half={half} />}
         <p className="mt-2 text-[88px] leading-none font-bold tracking-tight tabular-nums">{fmt(left)}</p>
         <div className="mt-6 flex gap-3">
-          <button className="btn btn-ghost min-w-[110px]" onClick={onAdd}>
+          <Button variant="outline" size="lg" className="min-w-[110px]" onClick={onAdd}>
             +20s
-          </button>
-          <button className="btn btn-primary min-w-[110px]" onClick={onSkip}>
+          </Button>
+          <Button size="lg" className="min-w-[110px]" onClick={onSkip}>
             Skip
-          </button>
+          </Button>
         </div>
         <div className="mt-6 h-1.5 w-40 overflow-hidden rounded-full bg-[rgba(118,118,128,.16)]">
           <div className="h-full rounded-full bg-[#30d158] transition-[width] duration-1000 ease-linear" style={{ width: `${(left / (total || 1)) * 100}%` }} />
         </div>
       </div>
-      <div className="glass mb-2 flex items-center gap-3 p-3">
+      <Card className="mb-2 flex items-center gap-3 p-3">
         <div className="h-[84px] w-[126px] shrink-0 overflow-hidden rounded-[14px] bg-white">
           <Figure id={next.ex.id} className="h-full w-full" />
         </div>
@@ -502,7 +499,7 @@ function RestView({
             {half ? `${SIDE_LABEL[half]} · ${next.secs ? `${next.secs}s` : `${next.reps}×`}` : repLabel(next)}
           </p>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -534,23 +531,19 @@ function Overview({
     return prev && groupOf(prev, hiit) === g ? null : g;
   });
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/25" onClick={onClose}>
-      <div
-        className="glass-strong rise mx-auto flex max-h-[85dvh] w-full max-w-[480px] flex-col rounded-t-[28px]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="px-5 pt-3">
-          <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[rgba(60,60,67,.2)]" />
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-[20px] font-bold">Workout overview</p>
-              <p className="text-muted text-[13px]">~{leftMin} min left · tap a move to jump to it</p>
-            </div>
-            <button onClick={onClose} className="text-accent text-[16px] font-semibold">
-              Close
-            </button>
+    <Drawer open onOpenChange={(o) => !o && onClose()}>
+      <DrawerContent>
+        <DrawerHeader className="flex-row items-center justify-between">
+          <div>
+            <DrawerTitle>Workout overview</DrawerTitle>
+            <DrawerDescription>~{leftMin} min left · tap a move to jump to it</DrawerDescription>
           </div>
-        </div>
+          <DrawerClose asChild>
+            <Button variant="ghost" size="sm" className="text-primary">
+              Close
+            </Button>
+          </DrawerClose>
+        </DrawerHeader>
         <div className="mt-1 overflow-y-auto px-4" style={{ paddingBottom: "calc(var(--safe-bottom) + 20px)" }}>
           {steps.map((st, i) => {
             const isCur = i === idx;
@@ -601,25 +594,21 @@ function Overview({
             );
           })}
         </div>
-      </div>
-    </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
 function HowTo({ item, onClose }: { item: Item; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/25" onClick={onClose}>
-      <div
-        className="glass-strong rise mx-auto max-h-[85dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] p-5"
-        style={{ paddingBottom: "calc(var(--safe-bottom) + 20px)" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[rgba(60,60,67,.2)]" />
-        <div className="overflow-hidden rounded-[18px]">
+    <Drawer open onOpenChange={(o) => !o && onClose()}>
+      <DrawerContent>
+      <div className="overflow-y-auto px-5 pt-4" style={{ paddingBottom: "calc(var(--safe-bottom) + 20px)" }}>
+        <div className="overflow-hidden rounded-xl border">
           <Figure id={item.ex.id} className="aspect-[3/2] w-full" />
         </div>
-        <p className="mt-4 text-[22px] font-bold">{item.ex.name}</p>
-        <p className="text-muted text-[13px]">{item.ex.muscles.join(" · ")}</p>
+        <DrawerTitle className="mt-4 text-[22px]">{item.ex.name}</DrawerTitle>
+        <DrawerDescription>{item.ex.muscles.join(" · ")}</DrawerDescription>
         <ul className="mt-3 flex flex-col gap-2">
           {item.ex.cues.map((c) => (
             <li key={c} className="flex items-center gap-2.5 text-[16px] text-ink">
@@ -632,12 +621,13 @@ function HowTo({ item, onClose }: { item: Item; onClose: () => void }) {
         </ul>
         <div className="mt-5 flex gap-2.5">
           <VideoButton exId={item.ex.id} name={item.ex.name} className="flex-1" />
-          <button className="btn btn-primary flex-1" onClick={onClose}>
+          <Button size="lg" className="flex-1" onClick={onClose}>
             Got it
-          </button>
+          </Button>
         </div>
       </div>
-    </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
